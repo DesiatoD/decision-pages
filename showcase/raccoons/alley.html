@@ -1,0 +1,882 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eyes in the alley</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#07090d;color:#eef1f5;font:400 16px/1.5 "Source Sans 3",system-ui,sans-serif}
+main{max-width:1060px;margin:0 auto;padding:28px 18px 56px}h1{font:600 36px/1.1 Newsreader,Georgia,serif;margin:0 0 8px}h2{font:600 24px/1.2 Newsreader,Georgia,serif;margin:36px 0 6px}p{max-width:64ch;color:#b3bcc8;margin:0 0 16px}
+.st{position:relative;border-radius:10px;overflow:hidden;background:#020306}canvas{display:block;width:100%;touch-action:pan-y}#big{aspect-ratio:16/9}#row{aspect-ratio:25/14;cursor:pointer}
+.l{font-size:15px;color:#b3bcc8;align-self:center;min-width:104px}#cap{position:absolute;left:0;right:0;bottom:14px;text-align:center;font-size:15px;color:#8d98a6;padding:0 16px;transition:opacity .5s;opacity:0}#say{position:absolute;left:0;right:0;bottom:22px;text-align:center;font:500 25px/1.25 Newsreader,Georgia,serif;color:#f2eee4;padding:0 20px;transition:opacity .5s}
+.set{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}button{font:500 13px/1 "JetBrains Mono",monospace;min-height:42px;padding:0 12px;border:1px solid #56616f;border-radius:4px;background:#10151c;color:#eef1f5;cursor:pointer}
+button[aria-pressed=true],#play{background:#4fd1b8;border-color:#4fd1b8;color:#04201b}button:focus-visible{outline:2px solid #4fd1b8;outline-offset:2px}
+@media(max-width:640px){#big{aspect-ratio:4/5}#row{aspect-ratio:4/5}.l{min-width:100%}h1{font-size:31px}#say{font-size:20px;bottom:16px}}
+</style></head><body><main>
+<h1>Eyes in the alley</h1>
+<p>All six are always there. You see their eyes and just enough of the rest to know somebody is standing in it. When two of them have something between them they step into the light, and the others turn to watch. Tap one to call it out.</p>
+<div class="st"><canvas id="row" role="img" aria-label="Six raccoons in a dim alley, eyes showing"></canvas><div id="cap" aria-live="polite"></div></div>
+<div class="set" id="scenes" role="group" aria-label="Scene"></div>
+<h2>Close up</h2><p>Twenty-four feelings, each acted from ears to tail by whichever raccoon you pick. Between them it goes back to the dark and keeps an eye on your pointer or finger.</p>
+<div class="st"><canvas id="big" role="img" aria-label="One raccoon, whole, up close"></canvas><div id="say" aria-live="polite"></div></div>
+<div class="set"><button id="play" type="button">Play the scene</button></div>
+<div class="set" id="who" role="group" aria-label="Raccoon"></div><div id="feel"></div>
+<div class="set" id="amt" role="group" aria-label="How much they show"><span class="l">How much they show</span></div>
+</main><script>const P = (ty1, ty2, oy, by2, by1, o = {}) => [[o.ix ?? -16, o.iy ?? 0, o.si ?? 0.3], [-6, ty1, o.mt ?? 1], [7, ty2, o.mt ?? 1], [o.ox ?? 16, oy, o.so ?? 0.3], [7, by2, o.mb ?? 1], [-6, by1, o.mb ?? 1]]
+const S = (si, so = si) => ({ si, so })
+const C = (o) => ({ si: 0, so: 0, mt: 0, mb: 0, ...o }) // no curve anywhere: the cook's eyes are cut out with a knife
+const L = (o) => ({ mt: 0, ...o }) // the host's lid is a straight edge; only the lower rim is round
+const R = (o) => ({ ix: -12, ox: 12, si: 0.6, so: 0.6, ...o })
+const EYES = {
+  // The host: a lid. The lower edge never moves; everything is said by how far the straight lid comes down and how it tilts.
+  lid: {
+    calm: P(-6, -6, 0, 9, 9, L()), happy: P(-14, -14, -3, 9, 9, L()), smug: P(2, 0, 0, 9, 9, L()), sly: P(5, -8, -4, 9, 9, L()),
+    suspicious: P(5, 5, 3, 9, 9, L()), angry: P(8, -9, -7, 9, 9, L()), sad: P(-11, 3, 6, 9, 9, L()), scared: P(-16, -14, -1, 9, 9, L({ ox: 14, ix: -14 })),
+    surprised: P(-18, -18, 0, 9, 9, L()), tired: P(6, 6, 5, 9, 9, L()), shut: P(8, 8, 7, 9, 9, L()),
+  },
+  // The prep hand: arcs. No corners anywhere; a feeling bends the whole eye into a crescent one way or the other.
+  curves: {
+    calm: P(-8, -8, 0, 8, 8, S(1)), happy: P(-13, -13, 1, -6, -6, { ...S(1), iy: 4 }), smug: P(3, 2, 1, 9, 9, S(1)),
+    sly: P(1, -8, -5, 3, 6, S(1)), suspicious: P(-3, -3, 0, 2, 2, S(1)), angry: P(4, -10, -8, 6, 9, { ...S(1), iy: 4 }),
+    sad: P(-9, 2, 8, 10, 9, { ...S(1), iy: -4 }), scared: P(-13, -13, 0, 13, 13, { ix: -11, ox: 11, ...S(1) }), surprised: P(-16, -16, 0, 16, 16, { ix: -15, ox: 15, ...S(1) }),
+    tired: P(3, 4, 4, 7, 7, S(1)), shut: P(1, 1, 1, 2, 2, S(1)),
+  },
+  // The shopper: the two eyes never agree. One does the feeling and the other keeps watch, or prices it.
+  asymmetry: {
+    calm: [P(-9, -9, -1, 9, 9), P(-5, -5, -1, 7, 7)], happy: [P(-12, -12, -2, 0, 1), P(1, 1, 1, 2, 2)], smug: [P(2, 1, 0, 8, 8), P(-9, -11, -3, 8, 8)],
+    sly: [P(3, 2, 1, 5, 5), P(-10, -13, -4, 6, 8)], suspicious: [P(2, 2, 1, 4, 4), P(-14, -14, 0, 12, 12)], angry: [P(7, -6, -6, 8, 9), P(-2, -12, -7, 8, 9)],
+    sad: [P(-9, 1, 7, 9, 8), P(-4, -4, 1, 9, 8)], scared: [P(-16, -13, 0, 13, 13, { ox: 15, ix: -15 }), P(-7, -6, 0, 6, 6, { ox: 10, ix: -10 })],
+    surprised: [P(-17, -17, 0, 16, 16), P(-6, -6, -1, 6, 6)], tired: [P(5, 5, 4, 8, 8), P(-6, -5, 1, 8, 8)], shut: P(1, 1, 1, 2, 2),
+  },
+  // The cook: corners. Every feeling is an angle, the angles are steep, and there is not a curve in them.
+  corners: {
+    calm: P(-7, -8, -2, 6, 6, C()), happy: P(-9, -15, 5, -3, 1, C({ iy: 5 })), smug: P(1, -2, -5, 6, 6, C()),
+    sly: P(1, -10, -10, -1, 3, C({ iy: 3 })), suspicious: P(-1, -2, -1, 2, 2, C({ ix: -18, ox: 18 })), angry: P(8, -5, -13, 4, 10, C({ iy: 9 })),
+    sad: P(-9, -2, 12, 10, 6, C({ iy: -7 })), scared: P(-14, -14, 0, 14, 14, C({ ix: -10, ox: 10 })), surprised: P(-16, -16, 0, 16, 16, C({ ix: -15, ox: 15 })),
+    tired: P(1, 4, 8, 8, 5, C()), shut: P(0, 1, 2, 2, 1, C()),
+  },
+  // Nonna: hooded. The lid is always heavy and almost nothing moves it, which is what makes the one time it does.
+  hooded: {
+    calm: P(-1, -1, 0, 8, 8, S(0.2)), happy: P(-2, -3, -1, 5, 5, S(0.2)), smug: P(1, 0, 0, 7, 7, S(0.2)),
+    sly: P(1, -1, -1, 5, 6, S(0.2)), suspicious: P(2, 2, 1, 5, 5, S(0.2)), angry: P(4, 0, -1, 8, 8, S(0.2)),
+    sad: P(-1, 2, 4, 8, 8, S(0.2)), scared: P(-11, -11, 0, 10, 10, S(0.5)), surprised: P(-15, -15, 0, 13, 13, S(0.7)),
+    tired: P(4, 4, 3, 8, 8, S(0.2)), shut: P(3, 3, 3, 4, 4, S(0.2)),
+  },
+  // The forager: round. The eye keeps its roundness and changes its size and its proportions: saucers, slots, pinpricks.
+  round: {
+    calm: P(-11, -11, 0, 11, 11, R(S(1))), happy: P(-7, -7, -1, 2, 2, { ix: -16, ox: 16, ...S(1) }),
+    smug: P(-1, -1, 0, 11, 11, R()), sly: P(0, -7, -5, 9, 11, R()),
+    suspicious: P(-3, -3, 0, 3, 3, { ix: -15, ox: 15, ...S(1) }), angry: P(4, -9, -8, 11, 11, R({ si: 0.4, so: 1 })),
+    sad: P(-8, 0, 6, 12, 12, R({ si: 1, so: 0.4 })), scared: P(-17, -17, 0, 17, 17, { ix: -8, ox: 8, ...S(1) }),
+    surprised: P(-18, -18, 0, 18, 18, { ix: -17, ox: 17, ...S(1) }), tired: P(4, 4, 4, 11, 11, R()), shut: P(1, 1, 1, 2, 2, R(S(1))),
+  },
+}
+const eyeShape = (system, name, side) => { const e = EYES[system][name] || EYES[system].calm; return Array.isArray(e[0][0]) ? e[side < 0 ? 0 : 1] : e }
+
+const $ = (i) => document.getElementById(i), lerp = (a, b, k) => a + (b - a) * k, rnd = (a, b) => a + Math.random() * (b - a), hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const RIM = { calm: '#f2a541', happy: '#f2a541', smug: '#f2a541', suspicious: '#f2a541', angry: '#e0442b', sad: '#8a6a3c', surprised: '#fff4dc', tired: '#8a6a3c' };
+// how each raccoon carries its eyes: spring speed and bounce, seconds between blinks, how long a blink takes, gap between the eyes
+const CAST = {
+  cook: { sys: 'corners', w: 26, z: 0.5, every: 4.2, slow: 1, gap: 27, size: 1 }, shopper: { sys: 'asymmetry', w: 38, z: 0.55, every: 2.2, slow: 0.7, gap: 23, size: 0.86 },
+  nonna: { sys: 'hooded', w: 17, z: 0.85, every: 6.5, slow: 2, gap: 26, size: 0.96 }, host: { sys: 'lid', w: 24, z: 0.9, every: 5, slow: 1.1, gap: 25, size: 0.92 },
+  'prep hand': { sys: 'curves', w: 12, z: 0.8, every: 3.4, slow: 2.4, gap: 27, size: 1 }, forager: { sys: 'round', w: 34, z: 0.32, every: 2.6, slow: 0.65, gap: 25, size: 0.9 },
+};
+// The shades: a feeling is a mix of the base shapes plus small pulls on the lids. up lowers the upper lid, lo raises the
+// lower one, tilt lifts the outer corner, arc bows the lower edge up (a cheek), wide stretches. one: the same pulls on a single eye.
+const SHADE = {
+  joking: { mix: { calm: 0.5, happy: 0.5 }, lo: 0.12, one: { up: -0.35, tilt: 2 } }, needling: { mix: { calm: 0.45, sly: 0.55 }, one: { up: 0.4, lo: 0.25 } },
+  straight: { mix: { calm: 0.75, suspicious: 0.25 }, up: 0.12 }, holding: { mix: { calm: 0.4, suspicious: 0.3, happy: 0.3 }, lo: 0.4, wide: 0.06 }, laughing: { mix: { happy: 1 }, lo: 0.3, arc: 2.5, wide: 0.08 }, squeezed: { mix: { shut: 0.75, happy: 0.25 }, arc: 3, wide: 0.1 },
+  flattering: { mix: { calm: 0.55, surprised: 0.45 }, lo: 0.15, tilt: -2 }, unimpressed: { mix: { calm: 0.35, tired: 0.65 }, one: { up: -0.2 } },
+  sneaky: { mix: { suspicious: 0.7, sly: 0.3 }, lo: 0.12, wide: 0.05 }, sizing: { mix: { calm: 0.7, suspicious: 0.3 }, one: { up: 0.45, lo: 0.3 } }, daring: { mix: { calm: 0.5, angry: 0.35, surprised: 0.15 }, up: 0.1 },
+  backing: { mix: { calm: 0.35, sad: 0.65 }, up: 0.15 }, stung: { mix: { surprised: 0.65, angry: 0.35 } }, simmer: { mix: { angry: 0.6, suspicious: 0.4 }, lo: 0.15 }, grudge: { mix: { angry: 0.4, tired: 0.6 }, one: { up: 0.15 } },
+  gloating: { mix: { smug: 0.65, happy: 0.35 }, up: 0.1, lo: 0.2, tilt: 1.5 }, caught: { mix: { scared: 0.75, surprised: 0.25 }, wide: -0.05 }, innocent: { mix: { calm: 0.6, surprised: 0.4 }, tilt: -1.5 }, plotting: { mix: { sly: 0.6, suspicious: 0.4 }, one: { up: -0.25 } },
+};
+// what each raccoon's system lets a pull do: the host's lower edge never moves, Nonna's lid barely does, the shopper's eyes disagree more
+const GIVE = { lid: { lo: 0, arc: 0, up: 1.3, one: 0.8 }, hooded: { up: 0.5, lo: 0.8, tilt: 0.5, one: 0.7 }, asymmetry: { one: 1.7 }, corners: { tilt: 1.4 }, curves: { arc: 1.3 }, round: { wide: 1.6, tilt: 0.6 } };
+let amount = 0.75;
+function shade(sys, f, side, amt = amount) {
+  const base = eyeShape(sys, 'calm', side), d = SHADE[f] ?? { mix: { [f]: 1 } }, give = GIVE[sys] ?? {}, one = side > 0 ? d.one ?? {} : {};
+  const pull = (k) => ((d[k] ?? 0) + (one[k] ?? 0) * (give.one ?? 1)) * (give[k] ?? 1), up = clamp(pull('up'), -0.5, 0.85), lo = clamp(pull('lo'), 0, 0.8), tilt = pull('tilt'), arc = pull('arc'), wide = pull('wide');
+  let v = base.map((_, j) => [0, 1, 2].map((c) => Object.entries(d.mix).reduce((a, [n, k]) => a + eyeShape(sys, n, side)[j][c] * k, 0)));
+  const mid = v.reduce((a, q) => a + q[1], 0) / 6;
+  v = v.map(([x, y, r], j) => { const top = j === 1 || j === 2, low = j > 3; if (top) y = lerp(y, mid + 1, up); if (low) y = lerp(y, mid - 1, lo) - arc; return [x * (1 + wide), y - x / 16 * tilt, r]; });
+  const k = f === 'shut' || f === 'squeezed' ? 1 : amt; return v.map((q, j) => q.map((n, c) => lerp(base[j][c], n, k)));
+}
+// A feeling is acted: [seconds, what changes]. f shape, look [x, y] or 'mark' (whoever it is about) or 'mate' (the partner), big scale, lid 'blink' | 'slow' | 'double' | 'wink' | 'flutter', shake, laugh, hold no blinking
+const ACT = {
+  calm: [[0, { f: 'calm', lid: 'blink', look: [0, 0], big: 1 }]],
+  happy: [[0, { lid: 'blink', big: 0.94 }], [0.09, { f: 'happy', big: 1.08, look: [0, -0.3], laugh: 0.6 }], [1.5, { big: 1.02, look: [0, 0] }]],
+  smug: [[0, { f: 'smug', lid: 'slow', look: [0, -0.25] }], [0.7, { look: [0.85, 0.1] }], [1.6, { look: [0, -0.15], big: 1.04 }], [2.1, { lid: 'slow' }]],
+  suspicious: [[0, { f: 'suspicious', big: 0.95 }], [0.35, { look: [-0.95, 0] }], [1.15, { look: [0.95, 0.05] }], [1.95, { look: [0, 0], big: 1.14 }]],
+  angry: [[0, { f: 'shut', big: 0.93, look: [0, 0.3] }], [0.24, { f: 'angry', big: 1.13, look: 'mark', shake: 0.8 }], [1.3, { big: 1.06 }]],
+  sad: [[0, { lid: 'slow', look: [0, 0.5] }], [0.22, { f: 'sad', big: 0.97 }], [1.2, { look: [-0.7, 0.85] }], [2.3, { lid: 'slow', look: [0, 0.3] }]],
+  surprised: [[0, { f: 'shut', big: 0.88 }], [0.1, { f: 'surprised', big: 1.2, look: [0, -0.3] }], [0.55, { f: 'scared', big: 1 }], [0.95, { f: 'surprised', big: 1.06, look: 'mark' }], [1.35, { lid: 'double' }]],
+  tired: [[0, { f: 'tired', look: [0, 0.4] }], [0.9, { f: 'shut', look: [0, 0.9] }], [2, { f: 'surprised', big: 1.05, look: [0, 0] }], [2.25, { f: 'tired', big: 1, look: [0, 0.3] }]],
+  // banter
+  joking: [[0, { f: 'straight', look: 'mark', lid: 'blink' }], [0.6, { f: 'joking', big: 1.05 }], [1.15, { look: [0, 0] }], [1.6, { lid: 'wink', big: 1.09 }], [2.1, { look: 'mark', laugh: 0.3 }]],
+  needling: [[0, { f: 'sizing', look: 'mark', big: 0.97 }], [0.65, { f: 'needling', big: 1.15 }], [0.85, { big: 1.02 }], [1.5, { look: [0, 0] }], [1.85, { look: 'mark', lid: 'slow' }]],
+  'straight face': [[0, { f: 'straight', look: 'mark', hold: 1, lid: 'blink' }], [1.3, { f: 'holding', shake: 0.25 }], [1.75, { f: 'straight', look: [-0.2, -0.75] }], [2.5, { f: 'holding', shake: 0.4 }], [2.8, { f: 'straight', look: 'mark', hold: 0 }]],
+  cracking: [[0, { f: 'straight', look: 'mark', hold: 1 }], [0.6, { f: 'holding', shake: 0.45 }], [1.05, { f: 'squeezed', big: 0.94 }], [1.35, { f: 'laughing', big: 1.12, laugh: 1, look: [0, -0.4], hold: 0 }], [2.3, { f: 'squeezed', laugh: 0.8 }], [2.75, { f: 'laughing', laugh: 0.5, look: 'mark' }]],
+  laughing: [[0, { f: 'laughing', laugh: 1, big: 1.08, look: [0, -0.35] }], [0.8, { f: 'squeezed', laugh: 1, look: [0, 0.3] }], [1.5, { f: 'laughing', laugh: 0.7, look: 'mark' }], [2.3, { f: 'joking', lid: 'slow' }]],
+  flattering: [[0, { f: 'flattering', look: 'mark', big: 1.05, lid: 'slow' }], [0.95, { look: [0.1, 0.5] }], [1.5, { look: 'mark', lid: 'flutter' }], [2.5, { lid: 'slow' }]],
+  unimpressed: [[0, { f: 'unimpressed', look: 'mark', lid: 'slow' }], [1.05, { look: [-0.5, -0.6] }], [1.25, { look: [0, -0.95] }], [1.45, { look: [0.55, -0.6] }], [1.7, { look: [0.75, 0.1] }], [2.3, { look: 'mark', lid: 'slow' }]],
+  // the power games
+  sneaky: [[0, { f: 'sneaky', big: 0.88, look: [0, 0.45] }], [0.5, { look: [-0.9, 0.3] }], [1.15, { f: 'shut' }], [1.5, { f: 'sneaky', look: [0.9, 0.25] }], [2.2, { look: 'mark', big: 1.02 }], [2.8, { f: 'plotting' }]],
+  plotting: [[0, { f: 'plotting', look: 'mate', big: 1.03 }], [0.75, { look: 'mark' }], [1.35, { look: 'mate' }], [1.6, { lid: 'wink' }], [2.2, { f: 'sneaky', look: [0, 0.1] }]],
+  'sizing up': [[0, { f: 'sizing', look: 'mark', lid: 'slow' }], [0.75, { look: [0, 0.95] }], [1.35, { look: [0, -0.7] }], [1.95, { look: 'mark', f: 'smug' }]],
+  daring: [[0, { f: 'daring', look: 'mark', hold: 1, big: 1.04 }], [0.9, { big: 1.1 }], [1.8, { big: 1.17, up: 1 }], [2.9, { hold: 0 }]],
+  'backing down': [[0, { f: 'daring', look: 'mark' }], [0.5, { lid: 'double' }], [0.85, { f: 'backing', look: [-0.75, 0.75], big: 0.93 }], [1.8, { look: 'mark' }], [2.05, { look: [-0.6, 0.9], big: 0.88 }]],
+  stung: [[0, { f: 'shut', big: 0.94 }], [0.08, { f: 'stung', big: 1.14, look: 'mark' }], [0.6, { lid: 'double' }], [0.95, { f: 'simmer', big: 1.04, shake: 0.35 }], [2, { look: [-0.7, 0.2] }], [2.4, { look: 'mark' }]],
+  grudge: [[0, { f: 'grudge', look: [-0.85, 0.35], lid: 'slow' }], [1.4, { look: 'mark' }], [2.5, { lid: 'slow' }], [3.1, { look: [-0.85, 0.35] }]],
+  gloating: [[0, { f: 'gloating', look: 'mark', big: 1.05 }], [0.7, { look: [0, -0.45], big: 1.1 }], [1.3, { lid: 'slow' }], [2.1, { look: 'mark', laugh: 0.22 }]],
+  caught: [[0, { f: 'caught', big: 1.02, look: 'mark', hold: 1 }], [0.85, { look: [-0.8, 0] }], [1.15, { look: [0.8, 0] }], [1.5, { look: 'mark' }], [1.75, { f: 'innocent', hold: 0, lid: 'double', look: [0.2, -0.75] }]],
+};
+const GROUPS = { 'Plain': ['calm', 'happy', 'smug', 'suspicious', 'angry', 'sad', 'surprised', 'tired'], 'Banter': ['joking', 'needling', 'straight face', 'cracking', 'laughing', 'flattering', 'unimpressed'], 'Power games': ['sneaky', 'plotting', 'sizing up', 'daring', 'backing down', 'stung', 'grudge', 'gloating', 'caught'] };
+Object.assign(RIM, { stung: '#e0442b', simmer: '#e0442b', daring: '#e0442b', grudge: '#8a6a3c', backing: '#8a6a3c', caught: '#6fb3c9' });
+const BLINK = { blink: [[0.07, 0.03, 0.17]], slow: [[0.26, 0.16, 0.42]], double: [[0.06, 0.02, 0.09], [0.06, 0.03, 0.2]], wink: [[0.1, 0.16, 0.2]], flutter: [[0.05, 0.01, 0.08], [0.05, 0.01, 0.08], [0.05, 0.01, 0.08], [0.06, 0.05, 0.25]] }; // close, hold, open
+class Eyes {
+  constructor(id, awake = 0) { this.c = CAST[id]; this.id = id; this.f = 'calm'; this.p = [-1, 1].map((s) => eyeShape(this.c.sys, 'calm', s).map((q) => [q[0], q[1], 0, 0, q[2]])); this.t = 0; this.q = []; this.look = [0, 0]; this.lv = [0, 0]; this.aim = [0, 0]; this.head = [0, 0]; this.big = 1; this.bv = 0; this.goalBig = 1; this.bl = []; this.next = rnd(1, this.c.every); this.shake = 0; this.laugh = 0; this.open = awake; this.goalOpen = awake; this.rim = hex(RIM.calm); this.dart = 1; this.free = 9; this.gleam = 0; this.mark = [0.7, 0.1]; this.mate = [-0.7, 0.1]; this.hold = 0; this.z = 0; this.goalZ = 0; this.seed = rnd(0, 99); }
+  blink(kind = 'blink') { let t = this.t; this.bl = [0, 0.018].map(() => []); for (const [a, b, c] of BLINK[kind]) { const k = kind === 'blink' ? this.c.slow : 1; [0, 0.022].forEach((lag, i) => { if (kind !== 'wink' || i) this.bl[i].push([t + lag, a * k, b * k, c * k]); }); t += (a + b + c) * k + 0.05; } this.next = this.t + rnd(0.6, 1.5) * this.c.every; }
+  act(f) { this.goalOpen = 1; this.at = this.t; this.laugh = 0; this.shake = 0; this.hold = 0; this.feel = f; this.q = ACT[f].map(([t, o]) => [this.t + t, o]); this.free = this.t + ACT[f].at(-1)[0] + 0.9; }
+  shut(i) { let v = 0; for (const [t, a, b, c] of this.bl[i] ?? []) { const d = this.t - t; if (d < 0 || d > a + b + c) continue; v = Math.max(v, d < a ? (d / a) ** 1.6 : d < a + b ? 1 : 1 - (1 - (1 - (d - a - b) / c) ** 2.4)); } return v; }
+  step(dt, watch) {
+    this.t += dt; const c = this.c;
+    while (this.q.length && this.q[0][0] <= this.t) { const o = this.q.shift()[1]; if (o.f) this.f = o.f; if (o.look) { this.to = typeof o.look === 'string' ? o.look : null; this.aim = this.to ? this[o.look] : o.look.map((v) => v * lerp(0.6, 1, amount)); } if (o.big) this.goalBig = 1 + (o.big - 1) * lerp(0.5, 1.1, amount); if (o.hold !== undefined) this.hold = o.hold; if (o.lid) this.blink(o.lid); if (o.shake) this.shake = o.shake * amount; if (o.laugh) this.laugh = o.laugh * lerp(0.4, 1.1, amount); }
+    if (this.t > this.free) { // resting: watch whoever is there, dart away now and then, blink on a big glance
+      if (watch) { const far = Math.hypot(watch[0] - this.aim[0], watch[1] - this.aim[1]); if (far > 0.9 && Math.random() < 0.3) this.blink(); if (far > 0.06) this.aim = watch; }
+      else if (this.t > this.dart) { const old = this.aim; this.aim = Math.random() < 0.55 ? [0, 0] : [rnd(-0.9, 0.9), rnd(-0.35, 0.5)]; if (Math.abs(old[0] - this.aim[0]) > 0.7) this.blink(); this.dart = this.t + rnd(0.5, 2.8) * Math.sqrt(c.slow); } }
+    if (this.t > this.next && this.goalOpen && !this.hold) this.blink(Math.random() < 0.14 ? 'double' : 'blink');
+    const n = 4, h = dt / n, goals = [-1, 1].map((sd, i) => { const live = Math.sin(this.t * 0.7 + this.seed + i * 1.9) * 0.5 + Math.sin(this.t * 1.9 + this.seed * 2 + i) * 0.35; return shade(c.sys, this.f, sd).map((q, j) => [q[0], q[1] + (j === 1 || j === 2 ? live : 0), q[2]]); }); // the upper lids are never quite still, and never quite together
+    for (let s = 0; s < n; s++) {
+      this.p.forEach((pts, i) => { const g = goals[i], w = c.w * (i ? 1 : 0.86); pts.forEach((q, j) => { q[2] += ((g[j][0] - q[0]) * w * w - 2 * c.z * w * q[2]) * h; q[3] += ((g[j][1] - q[1]) * w * w - 2 * c.z * w * q[3]) * h; q[0] += q[2] * h; q[1] += q[3] * h; q[4] += (g[j][2] - q[4]) * Math.min(1, 18 * h); }); });
+      for (const k of [0, 1]) { this.lv[k] += ((this.aim[k] - this.look[k]) * 2200 - 70 * this.lv[k]) * h; this.look[k] += this.lv[k] * h; this.head[k] += (this.look[k] - this.head[k]) * Math.min(1, (3.2 + c.w * 0.12) * h); }
+      this.bv += ((this.goalBig - this.big) * 420 - 22 * this.bv) * h; this.big += this.bv * h; }
+    this.open += (this.goalOpen - this.open) * Math.min(1, dt * 9 / c.slow); this.z += (this.goalZ - this.z) * Math.min(1, dt * 2.6); this.shake *= Math.exp(-dt * 1.9); this.laugh *= Math.exp(-dt * 1.5); if (this.laugh < 0.02) this.laugh = 0;
+    const goal = hex(RIM[this.f] ?? RIM.calm); this.rim = this.rim.map((v, i) => lerp(v, goal[i], Math.min(1, dt * 9)));
+    const facing = 1 - Math.min(1, Math.hypot(...this.look)); this.gleam += ((facing > 0.75 ? 1 : 0.72) - this.gleam) * Math.min(1, dt * 14); // eyeshine: brightest when he looks straight at you
+  }
+  // draws on a turning head: fr gives, for each eye, where it sits, how far the turn narrows it, and the head's own axes
+  draw(g, fr, clip, bright = 1) {
+    const paths = fr.map((f, i) => { const pts = this.p[i], sd = f.k, low = Math.max(...pts.map((q) => q[1])), cl = 1 - (1 - this.shut(i)) * this.open, line = low * 0.55 + 1, cx = this.look[0] * 3.2, cy = this.look[1] * 3.2;
+      const v = pts.map((q) => { const up = q[1] < line, yy = lerp(q[1], line + (up ? -0.6 : 0.6), cl * (up ? 1 : 0.8)); return [cx + sd * q[0] * f.sx * (1 + cl * 0.07), cy + yy, q[4] * (1 - cl * 0.5) + cl * 0.4]; });
+      const n = 6, tan = (j) => { const a = v[(j + 5) % n], b = v[(j + 1) % n]; return [(b[0] - a[0]) / 6 * v[j][2], (b[1] - a[1]) / 6 * v[j][2]]; }, P = new Path2D(); P.moveTo(v[0][0], v[0][1]);
+      for (let j = 0; j < n; j++) { const e = (j + 1) % n, a = tan(j), b = tan(e); P.bezierCurveTo(v[j][0] + a[0], v[j][1] + a[1], v[e][0] - b[0], v[e][1] - b[1], v[e][0], v[e][1]); }
+      let area = 0; v.forEach((q, j) => { const e = v[(j + 1) % n]; area += q[0] * e[1] - e[0] * q[1]; }); const k = f.kk * lerp(1, this.big, 0.8);
+      return { P, m: [f.ax[0] * k, f.ax[1] * k, f.ay[0] * k, f.ay[1] * k, f.q[0], f.q[1]], cx, cy: cy + v.reduce((a, q) => a + q[1] - cy, 0) / n, a: clamp(Math.abs(area) / 2 / 330, 0, 2), vis: f.sx < 0.05 ? 0 : 1 - Math.max(0, cl - 0.93) / 0.07 }; });
+    g.save(); g.globalCompositeOperation = 'lighter'; // light spills onto the fur round each eye, as much as the eye is open
+    for (const e of paths) { if (!e.vis) continue; g.save(); g.transform(...e.m); const r = 22 + 30 * Math.sqrt(e.a), l = g.createRadialGradient(e.cx, e.cy, 0, e.cx, e.cy, r), a = e.vis * Math.min(1, e.a) * this.gleam * lerp(0.8, 1, bright); l.addColorStop(0, `rgba(255,176,72,${0.32 * a})`); l.addColorStop(0.4, `rgba(226,120,40,${0.09 * a})`); l.addColorStop(1, 'rgba(180,80,20,0)'); g.fillStyle = l; g.fillRect(e.cx - r, e.cy - r, 2 * r, 2 * r); g.restore(); }
+    g.globalCompositeOperation = 'source-over'; g.beginPath(); g.ellipse(clip.x, clip.y, clip.rx - 1, clip.ry - 1, clip.rot, 0, 7); g.clip();
+    for (const e of paths) { if (!e.vis) continue; g.save(); g.transform(...e.m); const l = g.createRadialGradient(e.cx, e.cy, 1, e.cx, e.cy, 21); l.addColorStop(0, this.gleam > 0.86 ? '#fff1c4' : '#ffe09a'); l.addColorStop(0.55, GLOW); l.addColorStop(1, '#f0a63f'); g.globalAlpha = e.vis * lerp(0.78, 1, this.gleam) * lerp(0.72, 1, bright); g.fillStyle = g.strokeStyle = l; g.lineWidth = 2.6; g.lineJoin = 'round'; g.fill(e.P); if (e.a < 0.35) g.stroke(e.P); g.restore(); }
+    g.restore();
+  }
+}
+// A raccoon's body, simulated. Nothing here is a recorded animation: the body is a small skeleton in a 3D room,
+// drawn flat in the noir style. It turns to any angle, plants its feet and steps when its weight moves, swings a
+// tail that lags behind it, reaches with two-bone arms, and settles every posture through springs. The mind
+// (stage.js) only says what the body wants; how it gets there is the body's own business, and each raccoon's
+// springs are tuned differently, so the same wish moves six different ways.
+//
+// Room axes: x across the stage, y up, z toward the viewer. A heading of 0 faces the viewer; a quarter turn
+// (PI / 2) faces stage right.
+
+const K = 0.42 // how far a step toward the viewer drops on screen (the camera looks down enough that one raccoon in front of another stands clearly lower)
+const INK = '#05070a', AMBER = '#f2a541', GLOW = '#ffd27a', RED = '#e0442b', BLUE = '#6fb3c9', WHITE = '#fff4dc', DIM = '#8a6a3c', CLOTH = '#e9e3d6', HALO = '#2b3852'
+
+// ---------- small maths ----------
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k]
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+const len = (a) => Math.hypot(a[0], a[1], a[2])
+const norm = (a) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l] }
+const mix = (a, b, t) => a + (b - a) * t
+const mix3 = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)]
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
+const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a }
+const smooth = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u) }
+const UP = [0, 1, 0]
+const OPEN = 0.95, OPEN_HEAD = 0.66 // how far a standing body and its head may turn from the house
+const fwd = (h) => [Math.sin(h), 0, Math.cos(h)]
+const lat = (h) => [Math.cos(h), 0, -Math.sin(h)]
+const proj = (p) => [p[0], -p[1] + p[2] * K, p[2]]
+
+function mixColour(a, b, t) {
+  const h = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))
+  const A = h(a), B = h(b)
+  return `rgb(${A.map((v, i) => Math.round(mix(v, B[i], clamp(t, 0, 1)))).join(',')})`
+}
+
+// A damped spring: w is how fast it answers, z how much it overshoots (1 settles without overshoot).
+class Spring {
+  constructor(x, w, z) { this.x = x; this.v = 0; this.t = x; this.w = w; this.z = z }
+  step(dt, angle = false) {
+    const d = angle ? wrap(this.t - this.x) : this.t - this.x
+    this.v += (this.w * this.w * d - 2 * this.z * this.w * this.v) * dt
+    this.x += this.v * dt
+    if (angle) this.x = wrap(this.x)
+    return this.x
+  }
+}
+
+// ---------- the six bodies ----------
+// Lengths are in stage pixels. hip and chest give half-widths across (w), front to back (d) and up (h).
+// m is how the raccoon moves: w answer speed, z overshoot, turn (radians a second), speed, step time and lift,
+// lag (seconds before it reacts to anything), blink (seconds between blinks).
+const BODIES = {
+  cook: {
+    leg: 16, torso: 36, hip: { w: 62, d: 52, h: 40 }, chest: { w: 58, d: 46, h: 36 }, belly: 12, hr: 40, ear: 1, arm: 62, armW: 17, tail: { r: 15, seg: 15 },
+    hat: 'toque', accent: ['kerchief', '#d9482b'], eyes: 'corners', carriage: { lean: -0.06, stretch: 1, puff: 1.06 },
+    m: { w: 7, z: 0.75, turn: 3.2, speed: 95, step: 0.36, lift: 10, lag: 0.25, blink: 4.5 },
+  },
+  shopper: {
+    leg: 38, torso: 80, hip: { w: 29, d: 24, h: 34 }, chest: { w: 27, d: 22, h: 28 }, belly: 2, hr: 32, ear: 1, arm: 84, armW: 11, tail: { r: 9, seg: 15 },
+    hat: 'cap', coat: 44, accent: ['coin', GLOW], eyes: 'asymmetry', carriage: { lean: 0.1, stretch: 1, puff: 1 },
+    m: { w: 15, z: 0.6, turn: 7, speed: 170, step: 0.2, lift: 8, lag: 0.08, blink: 2.2 },
+  },
+  nonna: {
+    leg: 9, torso: 22, hip: { w: 52, d: 44, h: 32 }, chest: { w: 34, d: 32, h: 24 }, belly: 4, hr: 36, ear: 0.7, arm: 50, armW: 13, tail: { r: 12, seg: 11 },
+    hat: 'scarf', accent: ['knot', '#d9482b'], eyes: 'hooded', carriage: { lean: 0.16, stretch: 1, puff: 1 },
+    m: { w: 6, z: 1, turn: 2.6, speed: 60, step: 0.3, lift: 5, lag: 0.5, blink: 6 },
+  },
+  host: {
+    leg: 42, torso: 62, hip: { w: 26, d: 22, h: 30 }, chest: { w: 38, d: 24, h: 30 }, belly: 0, hr: 35, ear: 0.72, arm: 80, armW: 12, tail: { r: 10, seg: 14 },
+    accent: ['bowtie', AMBER], eyes: 'lid', carriage: { lean: -0.02, stretch: 1.03, puff: 1.04 },
+    m: { w: 9, z: 1, turn: 4, speed: 110, step: 0.3, lift: 6, lag: 0.15, blink: 5 },
+  },
+  prep: {
+    leg: 14, torso: 32, hip: { w: 58, d: 46, h: 40 }, chest: { w: 50, d: 40, h: 34 }, belly: 8, hr: 40, ear: 0.9, arm: 62, armW: 16, tail: { r: 14, seg: 14 },
+    hat: 'beanie', accent: ['mug', '#7fa65a'], eyes: 'curves', carriage: { lean: -0.14, stretch: 0.93, puff: 0.98 },
+    m: { w: 3.6, z: 0.95, turn: 1.8, speed: 55, step: 0.44, lift: 4, lag: 0.9, blink: 3 },
+  },
+  forager: {
+    leg: 12, torso: 16, hip: { w: 26, d: 24, h: 22 }, chest: { w: 23, d: 21, h: 18 }, belly: 2, hr: 38, ear: 1.5, arm: 44, armW: 10, tail: { r: 15, seg: 12 },
+    accent: ['bandana', BLUE], eyes: 'round', carriage: { lean: 0.04, stretch: 1, puff: 1 },
+    m: { w: 16, z: 0.32, turn: 9, speed: 210, step: 0.15, lift: 12, lag: 0.03, blink: 2.6 },
+  },
+}
+
+const CHANNELS = { stretch: 1, lean: 0, sway: 0, puff: 1, crouch: 0, hunch: 0, headPitch: 0, headRoll: 0, earL: 0, earR: 0, tailLift: 0.5, tailCurl: 0.12, bristle: 0, hop: 0, fours: 0, squash: 0, dive: 0 }
+
+class Body {
+  constructor(id, x, z, heading = 0) {
+    const d = this.def = BODIES[id]
+    this.id = id
+    this.pos = [x, z]; this.vel = [0, 0]; this.push = [0, 0]
+    this.alt = 0 // how high the ground under it is: a crate, a lid, a landing; below zero when it is going down a hole
+    this.heading = new Spring(heading, d.m.turn, 1)
+    this.headYaw = new Spring(heading, d.m.turn * 2.2, 0.8)
+    this.lookPitch = new Spring(0, d.m.w * 1.4, 0.9)
+    this.ch = {}; this.want = {}
+    for (const [k, v] of Object.entries(CHANNELS)) { this.ch[k] = new Spring(v, d.m.w, d.m.z); this.want[k] = v }
+    // Getting down on all fours and up again is the biggest move a body makes, so it is the slowest: it takes
+    // most of a second, whoever it is.
+    this.ch.fours = new Spring(0, 3.6, 1)
+    this.ch.squash = new Spring(0, 11, 0.8) // pressed against something that will not give: narrower and taller
+    this.ch.dive = new Spring(0, 5.5, 1) // head first down a ladder or a pipe: the spine turned right over
+    this.solids = null // what the tail may not pass through: { wall, boxes: [[x0, x1, front, height]], discs: [[x, z, r, height]] }
+    this.notch = 0 // a torn ear, and which one
+    this.goal = null; this.speedMul = 1; this.faceAt = null; this.lookAt = null
+    this.open = true
+    this.eye = 'calm'; this.blink = 0; this.nextBlink = 1 + Math.random() * d.m.blink
+    this.rim = AMBER; this.rimNow = [242, 165, 65]
+    this.tremble = 0; this.bounce = 0; this.wag = 0; this.wagPhase = 0; this.breath = Math.random() * 6
+    this.held = 0; this.lift = 0
+    this.feet = [-1, 1].map((s) => ({ s, p: [x + Math.cos(heading) * s * this.stance, 0, z - Math.sin(heading) * s * this.stance], yaw: heading, step: null }))
+    this.lastFoot = 1
+    this.fore = [-1, 1].map((s) => ({ s, p: [x, 0, z], step: null, down: false })) // forepaws, planted when it is on all fours
+    // hands live in the chest's own space (across, up, forward), so a gesture turns with the body
+    this.hands = [-1, 1].map((s) => ({ s, p: this.restHand(s), v: [0, 0, 0], t: this.restHand(s), paw: 'open', prop: null }))
+    this.tail = []
+    for (let i = 0; i < 8; i++) this.tail.push({ p: [x, 20, z - 10 * i], v: [0, 0, 0] })
+    this.J = {}
+    this.solve(0)
+    for (const n of this.tail) n.p = this.J.tailBase.slice()
+  }
+
+  get stance() { return this.def.hip.w * 0.5 }
+  // A raccoon's tail is a brush: slim where it leaves the body, fullest past the middle, blunt at the tip.
+  tailR(i) { return this.def.tail.r * (0.8 + 0.7 * Math.sin(Math.PI * Math.pow((i + 0.5) / 8, 0.75))) }
+  // At rest a raccoon on its hind legs holds its forepaws up against the chest, wrists loose.
+  restHand(s) { return [s * this.def.chest.w * 0.5, -this.def.arm * 0.46, this.def.arm * 0.36 + this.def.chest.d * 0.35] }
+  // A hand target given in chest widths across and arm lengths up and forward.
+  reach(s, across, up, forward) { return [s * across * this.def.chest.w, up * this.def.arm, forward * this.def.arm] }
+  // A point in the room, as a target in the chest's space (clamped to the arm's length when used).
+  toChest(world) {
+    const J = this.J, d = sub(world, J.chest)
+    return [dot(d, J.sC), d[1], dot(d, J.fC)]
+  }
+
+  // ---------- one tick ----------
+  update(dt, t) {
+    const d = this.def, m = d.m
+    // moving through the room
+    let wish = [0, 0]
+    if (this.goal && !this.held) {
+      const dx = this.goal[0] - this.pos[0], dz = this.goal[1] - this.pos[1], dist = Math.hypot(dx, dz)
+      if (dist > 3) { const sp = Math.min(m.speed * this.speedMul, dist * 3.2); wish = [dx / dist * sp, dz / dist * sp] } else this.goal = null
+    }
+    const meant = Math.hypot(wish[0], wish[1]) // being shoved is not walking: only a walk it meant turns the body
+    const way = Math.atan2(wish[0], wish[1])
+    wish[0] += this.push[0]; wish[1] += this.push[1]
+    const acc = Math.min(1, m.w * 0.9 * dt)
+    this.vel[0] += (wish[0] - this.vel[0]) * acc; this.vel[1] += (wish[1] - this.vel[1]) * acc
+    if (!this.held) { this.pos[0] += this.vel[0] * dt; this.pos[1] += this.vel[1] * dt }
+    const speed = Math.hypot(this.vel[0], this.vel[1])
+    this.speed = speed
+
+    // which way the body faces: along its path when it walks, toward what it cares about when it stands
+    // A raccoon that stands still stays open to the house, the way an actor does: it may turn to profile and
+    // a little past it, never its whole back, unless it means to (open = false).
+    if (meant > 14 && speed > 10) this.heading.t = this.open ? clamp(way, -1.5, 1.5) : way
+    else if (this.faceAt) { const h = Math.atan2(this.faceAt[0] - this.pos[0], this.faceAt[2] - this.pos[1]); this.heading.t = this.open ? clamp(h, -OPEN, OPEN) : h }
+    this.heading.step(dt, true)
+
+    this.lift += ((this.held ? 46 : 0) - this.lift) * Math.min(1, 10 * dt)
+    const rimT = Array.isArray(this.rim) ? this.rim : [1, 3, 5].map((i) => parseInt(this.rim.slice(i, i + 2), 16))
+    this.rimNow = this.rimNow.map((v, i) => v + (rimT[i] - v) * Math.min(1, 9 * dt))
+    for (const k in this.ch) { this.ch[k].t = this.want[k]; this.ch[k].step(dt) }
+    this.breath += dt
+    this.steps(dt, speed)
+    this.solve(t)
+
+    // the head leads: it turns to what it looks at before the body follows
+    const J = this.J
+    let yawT = J.chestYaw, pitchT = 0
+    if (this.lookAt) {
+      const dl = sub(this.lookAt, J.head)
+      const rel = clamp(wrap(Math.atan2(dl[0], dl[2]) - J.chestYaw), -1.45, 1.45)
+      yawT = J.chestYaw + rel
+      if (this.open) yawT = clamp(wrap(yawT), -OPEN_HEAD, OPEN_HEAD)
+      pitchT = clamp(-Math.atan2(dl[1], Math.hypot(dl[0], dl[2]) + 30) * 0.7, -0.5, 0.6)
+    }
+    this.headYaw.t = yawT; this.headYaw.step(dt, true)
+    this.lookPitch.t = pitchT; this.lookPitch.step(dt)
+
+    // hands
+    for (const h of this.hands) {
+      for (let i = 0; i < 3; i++) {
+        h.v[i] += (m.w * m.w * 2.4 * (h.t[i] - h.p[i]) - 2 * Math.min(1, m.z + 0.15) * m.w * 1.55 * h.v[i]) * dt
+        h.p[i] += h.v[i] * dt
+      }
+    }
+
+    // tail: every link chases the place its pose asks for, a little late
+    this.wagPhase += dt * (6 + this.wag * 10)
+    const b = mul(J.f, -1), seg = d.tail.seg
+    let prev = J.tailBase
+    this.tail.forEach((n, i) => {
+      const e = this.ch.tailLift.x + this.ch.tailCurl.x * i * (1 + this.ch.tailLift.x)
+      const w = (this.wag * 0.5 + 0.03) * Math.sin(this.wagPhase - i * 0.7) * (0.4 + i * 0.12)
+      const dir = add(add(mul(b, Math.cos(e) * Math.cos(w)), mul(UP, Math.sin(e))), mul(J.s, Math.cos(e) * Math.sin(w)))
+      const want = add(prev, mul(dir, seg))
+      const stiff = 150 - i * 9
+      for (let k = 0; k < 3; k++) { n.v[k] += (stiff * (want[k] - n.p[k]) - 13 * n.v[k]) * dt; n.p[k] += n.v[k] * dt }
+      const dv = sub(n.p, prev), l = len(dv) || 1
+      n.p = add(prev, mul(dv, seg / l))
+      const r = this.tailR(i) * 0.8
+      if (n.p[1] < this.alt + r * 0.8 && !this.lift) n.p[1] = this.alt + r * 0.8
+      const S = this.solids
+      if (S) { // a tail lies along a wall or round a neighbour; it does not go through them
+        for (const bx of S.boxes) if (n.p[0] > bx[0] && n.p[0] < bx[1] && n.p[1] < bx[3] && n.p[2] < bx[2] + r * 0.7) n.p[2] = bx[2] + r * 0.7
+        if (n.p[2] < S.wall + r * 0.7) n.p[2] = S.wall + r * 0.7
+        for (const c of S.discs) {
+          const dx = n.p[0] - c[0], dz = n.p[2] - c[1], l = Math.hypot(dx, dz) || 1, need = c[2] * 0.9 + r * 0.5
+          if (l < need && n.p[1] < c[3]) { n.p[0] = c[0] + dx / l * need; n.p[2] = c[1] + dz / l * need }
+        }
+      }
+      prev = n.p
+    })
+
+  }
+
+  // Feet stay planted. A foot steps when its hip has left it behind, or when the body has turned away from it.
+  steps(dt, speed) {
+    const m = this.def.m, h = this.heading.x, s = lat(h)
+    const lead = this.def.m.step * 0.55
+    for (const f of this.feet) {
+      if (this.lift > 4) { // carried: the feet dangle under the hips
+        const home = [this.pos[0] + s[0] * f.s * this.stance, this.alt + this.lift * 0.75, this.pos[1] + s[2] * f.s * this.stance]
+        f.p = mix3(f.p, home, Math.min(1, 9 * dt)); f.yaw = h; f.step = null
+        continue
+      }
+      const home = [this.pos[0] + s[0] * f.s * this.stance + this.vel[0] * lead, 0, this.pos[1] + s[2] * f.s * this.stance + this.vel[1] * lead]
+      if (f.step) {
+        const st = f.step
+        st.t += dt / st.dur
+        const u = smooth(st.t)
+        st.to = [home[0] + this.vel[0] * st.dur * 0.35, 0, home[2] + this.vel[1] * st.dur * 0.35]
+        f.p = mix3(st.from, st.to, u); f.p[1] = this.alt + Math.sin(Math.PI * clamp(st.t, 0, 1)) * st.lift
+        f.yaw = st.yawFrom + wrap(h - st.yawFrom) * u
+        if (st.t >= 1) { f.p[1] = this.alt; f.step = null; this.lastFoot = f.s }
+      } else f.p[1] = this.alt
+    }
+    if (this.lift > 4) return
+    // Down on all fours the forepaws walk too: each stays planted under its shoulder and steps when the
+    // shoulder has left it behind, with the hind foot on its own side (a raccoon paces).
+    if (this.ch.fours.x > 0.3 && this.J.shoulders) {
+      const fw = fwd(h)
+      this.fore.forEach((p, i) => {
+        const S = this.J.shoulders[i]
+        const home = [S[0] + fw[0] * 5 + this.vel[0] * lead, 0, S[2] + fw[2] * 5 + this.vel[1] * lead]
+        if (!p.down) { p.p = [home[0], this.alt, home[2]]; p.down = true; p.step = null }
+        if (p.step) {
+          const st = p.step
+          st.t += dt / st.dur
+          p.p = mix3(st.from, [home[0] + this.vel[0] * st.dur * 0.35, 0, home[2] + this.vel[1] * st.dur * 0.35], smooth(st.t))
+          p.p[1] = this.alt + Math.sin(Math.PI * clamp(st.t, 0, 1)) * st.lift
+          if (st.t >= 1) { p.p[1] = this.alt; p.step = null }
+        } else {
+          p.p[1] = this.alt
+          const off = Math.hypot(home[0] - p.p[0], home[2] - p.p[2]), mate = this.fore[1 - i], hind = this.feet[i]
+          if (off > Math.max(8, this.def.chest.w * 0.3) && !(mate.step && mate.step.t < 0.6) && (hind.step || off > this.def.chest.w * 0.6))
+            p.step = { from: p.p.slice(), t: 0, dur: clamp(m.step * (1.1 - speed / (m.speed * 2.2)), 0.11, 0.6), lift: m.lift * 0.8 }
+        }
+      })
+    } else for (const p of this.fore) p.down = false
+    const other = (f) => this.feet[f.s < 0 ? 1 : 0]
+    const err = (f) => {
+      const hx = this.pos[0] + s[0] * f.s * this.stance + this.vel[0] * lead, hz = this.pos[1] + s[2] * f.s * this.stance + this.vel[1] * lead
+      return Math.hypot(hx - f.p[0], hz - f.p[2]) + Math.abs(wrap(h - f.yaw)) * 14
+    }
+    const need = Math.max(7, this.stance * 0.32)
+    const order = this.feet.slice().sort((a, b) => err(b) - err(a) + (a.s === this.lastFoot ? 4 : -4))
+    for (const f of order) {
+      if (f.step) continue
+      const o = other(f)
+      if (o.step && o.step.t < (speed > m.speed * 0.6 ? 0.55 : 0.9)) continue
+      if (err(f) > need) {
+        f.step = { from: f.p.slice(), to: f.p.slice(), t: 0, dur: clamp(m.step * (1.15 - speed / (m.speed * 2.2)), 0.11, 0.6), lift: m.lift * (0.6 + Math.min(1, speed / m.speed) * 0.6) + this.ch.hop.x * 4, yawFrom: f.yaw }
+        break
+      }
+    }
+  }
+
+  // Where every joint is right now.
+  solve(t) {
+    const d = this.def, c = this.ch, J = this.J
+    const h = this.heading.x
+    const f = fwd(h), s = lat(h)
+    const [fl, fr] = this.feet
+    const stride = (fr.p[0] - fl.p[0]) * f[0] + (fr.p[2] - fl.p[2]) * f[2] // + when the right-hand foot is ahead
+    const airL = fl.p[1] - this.alt, airR = fr.p[1] - this.alt
+    // weight sits over the foot that is on the ground
+    const mid = [(fl.p[0] + fr.p[0]) / 2, (fl.p[2] + fr.p[2]) / 2]
+    const shift = this.lift > 4 ? 0 : clamp((airL - airR) / (d.m.lift + 1), -1, 1) * this.stance * 0.35
+    const px = mix(this.pos[0], mid[0], 0.35) + s[0] * shift, pz = mix(this.pos[1], mid[1], 0.35) + s[2] * shift
+    const laugh = this.bounce ? Math.abs(Math.sin(t * 17)) * this.bounce : 0
+    const shake = this.tremble ? Math.sin(t * 61) * this.tremble : 0
+    const hop = Math.max(0, c.hop.x)
+    const q = clamp(c.fours.x, 0, 1) // down on all fours
+    const legLen = d.leg * (1 - clamp(c.crouch.x + q * 0.35, 0, 0.8) * 0.7)
+    const bob = this.lift > 4 ? 0 : -(airL + airR) * 0.1 - Math.abs(stride) * 0.04
+    const dv = clamp(c.dive.x, 0, 1) // head first: the haunches go up by the length of the body and the spine turns over
+    const stretch = c.stretch.x * (d.carriage.stretch || 1)
+    const pelvis = [px + shake, this.alt + legLen + d.hip.h * 0.55 + bob + this.lift + hop * 26 + dv * (d.torso * stretch + d.chest.h * 0.62 + d.hr * 1.5 - legLen), pz]
+    const twist = clamp(stride / (this.stance * 4), -0.3, 0.3)
+    let lean = c.lean.x + (d.carriage.lean || 0)
+    const sway = c.sway.x
+    // On all fours the back tips forward until the shoulders are low enough for the forepaws to reach the floor.
+    if (q > 0.01) lean = mix(lean, Math.acos(clamp((d.arm * 0.6 - legLen - d.hip.h * 0.55 + d.chest.h * 0.2) / d.torso, -0.3, 0.35)) + c.lean.x * 0.3, q)
+    if (dv > 0.01) lean = mix(lean, Math.PI * 0.93, dv)
+    const spine = norm(add(add(mul(UP, Math.cos(lean)), mul(f, Math.sin(lean))), mul(s, Math.sin(sway))))
+    const breath = Math.sin(this.breath * (1.1 + d.m.w * 0.04)) * 0.012
+    const puff = c.puff.x * (d.carriage.puff || 1) + breath
+    const chest = add(pelvis, mul(spine, d.torso * stretch - laugh * 3))
+    const chestYaw = h + twist * 0.7
+    const fC = fwd(chestYaw), sC = lat(chestYaw)
+    const hunch = c.hunch.x
+    const neck = add(chest, mul(spine, d.chest.h * 0.62))
+    const head = add(add(neck, mul(norm(mix3(UP, spine, dv)), d.hr * (0.72 - hunch * 0.28) * (1 - q * 0.6) + laugh * 2)), mul(fC, d.hr * (0.12 + hunch * 0.3 + q * 0.45) * (1 - dv)))
+    Object.assign(J, {
+      h, f, s, pelvis, chest, chestYaw, fC, sC, neck, head, spine, puff, stride, legLen, dv,
+      belly: add(pelvis, mul(f, d.belly)),
+      tailBase: add(add(pelvis, mul(f, -d.hip.d * 0.8)), [0, -d.hip.h * 0.25, 0]),
+      shoulders: [-1, 1].map((k) => add(add(chest, mul(sC, k * d.chest.w * 0.86 * puff)), [0, d.chest.h * mix(mix(0.42, -0.2, q), -0.42, dv) + hunch * 9 * (1 - q), 0])),
+      hips: [-1, 1].map((k) => add(pelvis, mul(lat(h - twist), k * this.stance * 0.9))),
+    })
+    // head frame: yaw, then pitch (nod), then roll (tilt)
+    const hy = this.headYaw.x, pitch = clamp(c.headPitch.x * 0.8 + this.lookPitch.x * 0.6, -0.5, 0.36), roll = c.headRoll.x
+    const fh0 = fwd(hy), sh0 = lat(hy)
+    const fh = norm(add(mul(fh0, Math.cos(pitch)), mul(UP, -Math.sin(pitch))))
+    const uh0 = norm(add(mul(UP, Math.cos(pitch)), mul(fh0, Math.sin(pitch))))
+    const sh = add(mul(sh0, Math.cos(roll)), mul(uh0, Math.sin(roll)))
+    const uh = add(mul(uh0, Math.cos(roll)), mul(sh0, -Math.sin(roll)))
+    Object.assign(J, { fh, sh, uh, headYawNow: hy, swing: clamp(stride * 0.55, -22, 22) })
+    // arms: two bones to the hand, elbow out and back
+    J.arms = this.hands.map((hd, i) => {
+      const S0 = J.shoulders[i]
+      const local = [hd.p[0], hd.p[1], hd.p[2] + (this.speed > 14 ? -hd.s * J.swing : 0)]
+      let T = add(add(add(chest, mul(sC, local[0])), [0, local[1], 0]), mul(fC, local[2]))
+      const plant = hd.prop || hd.free ? 0 : q // a paw that carries something stays off the floor
+      if (plant > 0.01) { const P = this.fore[i].p; T = mix3(T, [P[0], P[1] + 4, P[2]], plant) }
+      const l1 = d.arm * 0.5, l2 = d.arm * 0.5
+      let dv = sub(T, S0), dist = len(dv)
+      const maxd = (l1 + l2) * 0.995
+      if (dist > maxd) { dv = mul(dv, maxd / dist); dist = maxd; T = add(S0, dv) }
+      const dir = mul(dv, 1 / (dist || 1))
+      const a = dist / 2, hgt = Math.sqrt(Math.max(0, l1 * l1 - a * a))
+      let pole = add(add(mul(sC, hd.s * 0.75 * (1 - plant * 0.6)), [0, -0.35 + plant * 0.7, 0]), mul(fC, -0.55 - plant * 0.4))
+      pole = norm(sub(pole, mul(dir, dot(pole, dir))))
+      return { S: S0, E: add(add(S0, mul(dir, a)), mul(pole, hgt)), H: T }
+    })
+    J.legs = this.feet.map((ft, i) => {
+      const H0 = J.hips[i], ankle = [mix(ft.p[0], H0[0], J.dv), ft.p[1] + 5 + J.dv * (H0[1] - ft.p[1] + d.leg * 0.9), mix(ft.p[2], H0[2] - 8, J.dv)]
+      const l = Math.max(d.leg * 0.62, len(sub(ankle, H0)) * 0.52)
+      let dv = sub(ankle, H0), dist = Math.min(len(dv), l * 1.99)
+      const dir = norm(dv), a = dist / 2, hgt = Math.sqrt(Math.max(0, l * l - a * a))
+      let pole = norm(sub(fwd(ft.yaw), mul(dir, dot(fwd(ft.yaw), dir))))
+      return { H: H0, Kn: add(add(H0, mul(dir, a)), mul(pole, hgt)), A: ankle, yaw: ft.yaw }
+    })
+  }
+
+  // A point on the head, given across, up and forward in head radii.
+  hp(a, b, c) { const J = this.J, r = this.def.hr; return add(add(add(J.head, mul(J.sh, a * r)), mul(J.uh, b * r)), mul(J.fh, c * r)) }
+
+  // ---------- drawing ----------
+  // light: where the doorway light is on screen, so the rim falls on the side that faces it.
+  draw(ctx, light, opt = {}) {
+    const d = this.def, J = this.J, c = this.ch, r = d.hr
+    const parts = []
+    const e = (p, rx, ry, rot = 0) => { const q = proj(p); return { t: 'e', x: q[0], y: q[1], rx: Math.max(1, rx), ry: Math.max(1, ry), rot } }
+    const poly = (...pts) => ({ t: 'p', pts: pts.map(proj) })
+    const line = (w, ...pts) => ({ t: 'l', w, pts: pts.map(proj) })
+    const across = (yaw, w, dd) => Math.hypot(w * Math.cos(yaw), dd * Math.sin(yaw))
+
+    // tail
+    {
+      const fur = 1 + c.bristle.x * 0.45, T = this.tail, shapes = [], rings = []
+      const P = T.map((n) => proj(n.p))
+      const along = (i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(7, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return l < 2 ? null : [(b[0] - a[0]) / l, (b[1] - a[1]) / l, l] }
+      // a lock of fur standing off the edge and raked toward the tip: the outline of a brush, not of a hose
+      const tuft = (q, dx, dy, r, side, k) => { const out = r * (1.2 + c.bristle.x * 0.35) * k; shapes.push({ t: 'p', pts: [[q[0] - dy * side * r * 0.5 - dx * r * 0.4, q[1] + dx * side * r * 0.5 - dy * r * 0.4], [q[0] - dy * side * out + dx * r * 0.7, q[1] + dx * side * out + dy * r * 0.7], [q[0] - dy * side * r * 0.5 + dx * r * 0.5, q[1] + dx * side * r * 0.5 + dy * r * 0.5]] }) }
+      T.forEach((n, i) => {
+        const r = this.tailR(i) * fur, d1 = along(i)
+        shapes.push(e(n.p, r, r))
+        if (i < 7) { const r2 = (r + this.tailR(i + 1) * fur) / 2; shapes.push(e(mix3(n.p, T[i + 1].p, 0.5), r2, r2)) } // filled in between, so it reads as one brush and not as beads
+        if (d1 && i > 0) {
+          const [dx, dy, l] = d1, q = P[i]
+          tuft(q, dx, dy, r, 1, i % 2 ? 1.08 : 0.84); tuft(q, dx, dy, r, -1, i % 2 ? 0.84 : 1.08)
+          if (i < 7) { const m = [(q[0] + P[i + 1][0]) / 2, (q[1] + P[i + 1][1]) / 2]; tuft(m, dx, dy, r, i % 2 ? 1 : -1, 0.96) }
+          if (i === 7) shapes.push({ t: 'p', pts: [[q[0] - dy * r * 0.7, q[1] + dx * r * 0.7], [q[0] + dx * r * 1.55, q[1] + dy * r * 1.55], [q[0] + dy * r * 0.7, q[1] - dx * r * 0.7]] }) // the tip comes to a soft point
+          if (i < 7 && i % 2 === 0) { // the pale rings: as wide as the dark between them
+            const hw = r * 0.84, ht = Math.max(2.4, l * 0.2)
+            rings.push({ c: '#34425e', pts: [[q[0] - dy * hw - dx * ht, q[1] + dx * hw - dy * ht], [q[0] + dy * hw - dx * ht, q[1] - dx * hw - dy * ht], [q[0] + dy * hw + dx * ht, q[1] - dx * hw + dy * ht], [q[0] - dy * hw + dx * ht, q[1] + dx * hw + dy * ht]] })
+          }
+        }
+      })
+      parts.push({ z: T.reduce((a, n) => a + n.p[2], 0) / 8 - 4, shapes, lit: rings })
+    }
+
+    // legs and feet
+    J.legs.forEach((L) => {
+      const fx = across(L.yaw, d.armW * 0.75, d.armW * 1.45)
+      const toe = add(L.A, mul(fwd(L.yaw), d.armW * 0.6))
+      parts.push({ z: L.A[2] - 6, shapes: [line(d.armW * 1.05, L.H, L.Kn, L.A), e([toe[0], L.A[1] - 1, toe[2]], fx, 6.5)] })
+    })
+
+    // torso: hips and chest as two rounded masses joined into one silhouette
+    const sq = clamp(c.squash.x, 0, 0.4), tallr = 1 + sq * 0.55 // pressed: narrower, and what is lost across goes up
+    const hw = across(J.h, d.hip.w, d.hip.d) * (1 - sq), cw = across(J.chestYaw, d.chest.w, d.chest.d) * J.puff * (1 - sq)
+    const pb = proj(J.belly), pc = proj(J.chest)
+    const torso = [e(J.belly, hw, d.hip.h * tallr), e(J.chest, cw, d.chest.h * (0.96 + (J.puff - 1) * 0.5) * tallr),
+      { t: 'p', pts: [[pb[0] - hw * 0.98, pb[1]], [pc[0] - cw * 0.98, pc[1]], [pc[0] + cw * 0.98, pc[1]], [pb[0] + hw * 0.98, pb[1]]] }]
+    if (c.fours.x > 0.15) torso.push(line(Math.min(d.hip.h, d.chest.h) * 1.85, J.belly, J.chest)) // the long back
+    if (d.coat) { // the shopper's long coat flares at the hem
+      // it hangs from the hips to the shins; upside down on a ladder it falls the other way, over the shoulders
+      const hem = across(J.h, d.coat, d.coat * 0.8), py = mix(-(this.alt + J.legLen * 0.45 + this.lift) + J.pelvis[2] * K, pc[1], J.dv), hx = mix(pb[0], pc[0], J.dv)
+      torso.push({ t: 'p', pts: [[pb[0] - hw, pb[1]], [pb[0] + hw, pb[1]], [hx + hem, py], [hx - hem, py]] })
+    }
+    if (this.id === 'nonna') { // shawl: a slope from the neck out over the hips
+      const pn = proj(J.neck)
+      torso.push({ t: 'p', pts: [[pn[0], pn[1] + 2], [pb[0] + hw * 1.12, pb[1] + d.hip.h * 0.55], [pb[0] - hw * 1.12, pb[1] + d.hip.h * 0.55]] })
+    }
+    if (this.id === 'prep') torso.push(e(add(J.neck, mul(J.fC, -d.chest.d * 0.75)), across(J.chestYaw, 26, 18), 17)) // hood
+    if (this.id === 'forager') torso.push(e(add(J.pelvis, mul(J.s, -d.hip.w * 0.95)), across(J.h, 10, 16), 15)) // satchel
+    const torsoLit = []
+    const facing = J.fC[2]
+    if (opt.accents !== false && facing > -0.15 && ['kerchief', 'bowtie', 'bandana'].includes(d.accent[0])) {
+      const n = proj(add(add(J.neck, mul(J.fC, d.chest.d * 0.72)), [0, -d.chest.h * 0.2, 0])), k = 0.45 + 0.55 * Math.max(0, facing), sx = J.fC[0] * 6
+      if (d.accent[0] === 'bowtie') torsoLit.push({ c: d.accent[1], pts: [[n[0] + sx, n[1]], [n[0] + sx - 12 * k, n[1] - 6], [n[0] + sx - 12 * k, n[1] + 6]] }, { c: d.accent[1], pts: [[n[0] + sx, n[1]], [n[0] + sx + 12 * k, n[1] - 6], [n[0] + sx + 12 * k, n[1] + 6]] })
+      else torsoLit.push({ c: d.accent[1], pts: [[n[0] + sx - 15 * k, n[1] - 7], [n[0] + sx + 15 * k, n[1] - 7], [n[0] + sx, n[1] + 13]] })
+    }
+    if (opt.accents !== false && d.accent[0] === 'coin' && facing > -0.3) {
+      const n = proj(add(add(J.chest, mul(J.fC, d.chest.d * 0.9)), [0, d.chest.h * 0.1, 0]))
+      torsoLit.push({ c: d.accent[1], dot: [n[0] + J.fC[0] * 8, n[1], 3.2] })
+    }
+    parts.push({ z: J.pelvis[2], shapes: torso, lit: torsoLit })
+
+    // arms and paws
+    J.arms.forEach((A, i) => {
+      const hd = this.hands[i]
+      const pe = proj(A.E), ph = proj(A.H)
+      const dl = Math.hypot(ph[0] - pe[0], ph[1] - pe[1]) || 1, ux = (ph[0] - pe[0]) / dl, uy = (ph[1] - pe[1]) / dl
+      const shapes = [line(d.armW, A.S, A.E, A.H), { t: 'e', x: ph[0] + ux * 2, y: ph[1] + uy * 2, rx: d.armW * 0.72, ry: d.armW * 0.72, rot: 0 }]
+      const fan = hd.paw === 'fist' ? [] : hd.paw === 'point' ? [0] : [-0.75, -0.25, 0.25, 0.75]
+      for (const a of fan) {
+        const ca = Math.cos(a), sa = Math.sin(a), fx = ux * ca - uy * sa, fy = ux * sa + uy * ca
+        const reachOut = d.armW * (hd.paw === 'point' ? 1.9 : 1.15)
+        shapes.push({ t: 'l', w: d.armW * 0.34, pts: [[ph[0] + fx * d.armW * 0.5, ph[1] + fy * d.armW * 0.5], [ph[0] + fx * reachOut, ph[1] + fy * reachOut]] })
+      }
+      const lit = []
+      if (hd.prop === 'spoon') shapes.push({ t: 'l', w: 5, pts: [[ph[0], ph[1]], [ph[0] - uy * 4, ph[1] - 40]] }, { t: 'e', x: ph[0] - uy * 4, y: ph[1] - 46, rx: 8, ry: 11, rot: 0 })
+      if (hd.prop === 'jar' || hd.prop === 'jarOpen') { shapes.push({ t: 'p', pts: [[ph[0] - 10, ph[1] - 22], [ph[0] + 10, ph[1] - 22], [ph[0] + 11, ph[1] + 4], [ph[0] - 11, ph[1] + 4]] }); lit.push(hd.prop === 'jar' ? { c: GLOW, pts: [[ph[0] - 10, ph[1] - 27], [ph[0] + 10, ph[1] - 27], [ph[0] + 10, ph[1] - 22], [ph[0] - 10, ph[1] - 22]] } : { c: GLOW, dot: [ph[0], ph[1] - 22, 5] }); lit.push({ c: GLOW, dot: [ph[0], ph[1] - 7, 4] }) }
+      if (hd.prop === 'mug') { shapes.push({ t: 'p', pts: [[ph[0] - 9, ph[1] - 16], [ph[0] + 9, ph[1] - 16], [ph[0] + 8, ph[1] + 2], [ph[0] - 8, ph[1] + 2]] }); if (opt.accents !== false) lit.push({ c: d.accent[1], pts: [[ph[0] - 8, ph[1] - 15], [ph[0] + 8, ph[1] - 15], [ph[0] + 8, ph[1] - 11], [ph[0] - 8, ph[1] - 11]] }) }
+      if (hd.prop === 'coin' && opt.accents !== false) lit.push({ c: GLOW, dot: [ph[0] + ux * 4, ph[1] + uy * 4 - (hd.toss || 0), 3.5] })
+      if (hd.prop === 'bit') lit.push({ c: GLOW, dot: [ph[0] + ux * 5, ph[1] + uy * 5 - 4, 4.5] }) // a morsel: food is lit
+      const zArm = (A.E[2] + A.H[2] * 2) / 3
+      const front = zArm > J.chest[2] - d.chest.d * 0.25
+      const overHead = A.H[2] > J.head[2] - 4 && A.H[1] > J.neck[1] - 6
+      parts.push({ z: front ? (overHead ? J.head[2] + 30 : J.pelvis[2] + 8 + (zArm - J.chest[2]) * 0.05) : J.pelvis[2] - 3, shapes, lit })
+    })
+
+    // head: skull, snout, cheek ruffs, ears and hat as one silhouette
+    const hy = J.headYawNow
+    const hw2 = across(hy, r * 1.1, r * 0.96), roll = c.headRoll.x * Math.cos(hy)
+    const head = [e(J.head, hw2, r * 0.9, -roll)]
+    const tip = this.hp(0, -0.52, 1.42)
+    head.push(poly(this.hp(-0.5, -0.12, 0.55), this.hp(0.5, -0.12, 0.55), tip), poly(this.hp(0, 0.22, 0.62), this.hp(0, -0.72, 0.42), tip), e(tip, r * 0.13, r * 0.11))
+    for (const k of [-1, 1]) head.push(poly(this.hp(k * 0.85, -0.25, 0.2), this.hp(k * 1.32, -0.62, -0.05), this.hp(k * 0.6, -0.78, 0.25)))
+    const er = d.ear
+    ;[c.earL.x, c.earR.x].forEach((a, i) => {
+      const k = i ? 1 : -1
+      const lt = 0.22, upv = 0.98 * er
+      const tl = lt * Math.cos(a) + upv * Math.sin(a), tu = -lt * Math.sin(a) + upv * Math.cos(a)
+      const eIn = this.hp(k * 0.28, 0.8, 0.2), eOut = this.hp(k * 0.98, 0.32, -0.32), eTip = this.hp(k * (0.64 + tl), 0.56 + tu, -0.12 - Math.abs(Math.sin(a)) * 0.35)
+      if (this.notch === k) head.push(poly(eIn, eOut, mix3(eOut, eTip, 0.4), mix3(mix3(eOut, eTip, 0.52), eIn, 0.42), mix3(eOut, eTip, 0.66), eTip)) // a piece missing from the outer edge
+      else head.push(poly(eIn, eOut, eTip))
+    })
+    const lit = []
+    if (d.hat === 'toque') {
+      head.push(e(this.hp(0, 1.0, 0), r * 0.62, r * 0.3), e(this.hp(-0.36, 1.52, 0), r * 0.44, r * 0.42), e(this.hp(0.36, 1.52, 0), r * 0.44, r * 0.42), e(this.hp(0, 1.72, 0), r * 0.5, r * 0.48), e(this.hp(0, 1.5, 0.3), r * 0.44, r * 0.42), e(this.hp(0, 1.5, -0.3), r * 0.44, r * 0.42))
+    } else if (d.hat === 'cap') {
+      head.push(e(this.hp(0, 0.74, -0.05), across(hy, r * 1.02, r * 1.0), r * 0.3, -roll), e(this.hp(0, 0.6, 1.0), across(hy, r * 0.56, r * 0.5), r * (0.1 + 0.1 * Math.abs(Math.cos(hy)))))
+    } else if (d.hat === 'scarf') {
+      head.push(e(this.hp(0, 0.12, -0.14), across(hy, r * 1.2, r * 1.06), r * 1.0, -roll))
+      const k1 = this.hp(0, -0.95, 0.5)
+      head.push(poly(k1, this.hp(-0.38, -1.4, 0.55), this.hp(0.05, -1.12, 0.6)), poly(k1, this.hp(0.4, -1.36, 0.55), this.hp(-0.05, -1.12, 0.6)))
+      if (opt.accents !== false && J.fh[2] > -0.1) { const q = proj(k1); lit.push({ c: d.accent[1], dot: [q[0], q[1] + 3, 4.5] }) }
+    } else if (d.hat === 'beanie') {
+      head.push(e(this.hp(0, 0.5, -0.05), across(hy, r * 1.08, r * 1.0), r * 0.74, -roll), e(this.hp(0, 1.0, -0.72), r * 0.42, r * 0.4))
+    }
+    // eyes sit on the curve of the head: they narrow as the head turns and vanish round the back
+    const ps = proj(J.sh), pu = proj(J.uh)
+    const sl = Math.hypot(ps[0], ps[1]) || 1, ul = Math.hypot(pu[0], pu[1]) || 1
+    const ax = sl > 0.2 ? [ps[0] / sl, ps[1] / sl] : [1, 0], ay = [-pu[0] / ul, -pu[1] / ul]
+    const eyes = []
+    for (const k of [-1, 1]) {
+      const nrm = norm(add(mul(J.sh, k * 0.42), mul(J.fh, 0.91))), v = nrm[2] * 0.95 + nrm[1] * -0.2
+      eyes.push({ k, q: proj(this.hp(k * 0.5, -0.04, 0.86)), sx: v < 0.1 ? 0 : Math.pow(clamp(v, 0, 1), 0.65), kk: r * 0.0255, ax, ay })
+    }
+    parts.push({ z: J.head[2] + 14, shapes: head, lit, eyes, clip: head[0] })
+
+    // paint back to front; each part gets its rim first, then its ink
+    const base = proj([this.pos[0], this.alt, this.pos[1]])
+    const lx = light[0] - base[0], ly = light[1] - (base[1] - 100), ll = Math.hypot(lx, ly) || 1
+    const ox = lx / ll * 4.2, oy = ly / ll * 4.2
+    const L = opt.light ?? 1, dim = [30, 40, 58], rim = `rgb(${this.rimNow.map((v, i) => Math.round(mix(dim[i], v, L))).join(',')})`, halo = mixColour('#121a28', HALO, L), off = mix(0.45, 1, L)
+    parts.sort((a, b) => a.z - b.z)
+    ctx.save()
+    if (opt.clipY != null) { ctx.beginPath(); ctx.rect(-200, -3000, 3000, 3000 + opt.clipY); ctx.clip() } // inside a bin or a hole: only what is above the rim shows
+    // a thin slate line round the whole figure keeps two black bodies apart where they overlap
+    for (const p of parts) paint(ctx, p.shapes, halo, 0, 0, 2.2)
+    for (const p of parts) {
+      paint(ctx, p.shapes, rim, ox * off, oy * off)
+      paint(ctx, p.shapes, INK, 0, 0)
+      ctx.globalAlpha = 0.1 + 0.9 * L
+      for (const l of p.lit || []) {
+        ctx.fillStyle = l.c; ctx.beginPath()
+        if (l.dot) ctx.arc(l.dot[0], l.dot[1], l.dot[2], 0, 7)
+        else { ctx.moveTo(l.pts[0][0], l.pts[0][1]); for (const q of l.pts.slice(1)) ctx.lineTo(q[0], q[1]); ctx.closePath() }
+        ctx.fill()
+      }
+      ctx.globalAlpha = 1
+      if (p.eyes && opt.eyes) opt.eyes.draw(ctx, p.eyes, p.clip, L)
+    }
+    ctx.restore()
+  }
+}
+
+function paint(ctx, shapes, colour, dx, dy, grow = 0) {
+  ctx.save(); ctx.translate(dx, dy)
+  ctx.fillStyle = ctx.strokeStyle = colour; ctx.lineCap = ctx.lineJoin = 'round'
+  for (const s of shapes) {
+    ctx.beginPath(); ctx.lineWidth = grow * 2
+    if (s.t === 'e') { ctx.ellipse(s.x, s.y, s.rx, s.ry, s.rot || 0, 0, 7); ctx.fill(); if (grow) ctx.stroke() }
+    else if (s.t === 'p') { ctx.moveTo(s.pts[0][0], s.pts[0][1]); for (const q of s.pts.slice(1)) ctx.lineTo(q[0], q[1]); ctx.closePath(); ctx.fill(); if (grow) ctx.stroke() }
+    else { ctx.lineWidth = s.w + grow * 2; ctx.moveTo(s.pts[0][0], s.pts[0][1]); for (const q of s.pts.slice(1)) ctx.lineTo(q[0], q[1]); ctx.stroke() }
+  }
+  ctx.restore()
+}
+// ---------- the acting: what the whole body does with each feeling ----------
+// u seconds into it, t the clock, m whoever it is about, i the paw on their side. Only wishes: each raccoon's own springs carry them out.
+const KEY = { cook: 'cook', shopper: 'shopper', nonna: 'nonna', host: 'host', 'prep hand': 'prep', forager: 'forager' };
+const between = (u, a, b, e = 0.18) => smooth((u - a) / e) * (1 - smooth((u - b) / e)), after = (u, a, e = 0.3) => smooth((u - a) / e);
+const ears = (w, l, r = l) => { w.earL = l; w.earR = r; };
+const paw = (B, i, x, y, z, kind) => { const h = B.hands[i]; h.t = B.reach(i ? 1 : -1, x, y, z); if (kind) h.paw = kind; };
+const both = (B, x, y, z, kind) => { paw(B, 0, x, y, z, kind); paw(B, 1, x, y, z, kind); };
+const touch = (B, i, p, k = 1) => { const h = B.hands[i]; h.t = mix3(h.t, B.toChest(p), k); };
+const folded = (B) => { paw(B, 0, -0.3, -0.12, 0.42, 'fist'); paw(B, 1, -0.3, -0.24, 0.5, 'fist'); };
+const mouthOf = (B) => B.hp(0, -0.55, 1.25), heart = (B) => add(B.J.chest, mul(B.J.fC, B.def.chest.d * 1.05)), chin = (B) => B.hp(0.15, -0.95, 0.95);
+const laughs = (B, w, u, t, i) => { const over = 0.5 + 0.5 * Math.sin(u * 2.6 - 1.2); w.headPitch = lerp(-0.42, 0.25, over); w.lean += lerp(-0.18, 0.42, over); w.crouch = 0.25 * over; ears(w, 0.25); w.tailLift = 0.9; B.wag = 0.6; touch(B, 1 - i, add(B.J.belly, mul(B.J.fC, B.def.hip.d)), 1); paw(B, i, 0.75, -0.65 + 0.35 * Math.abs(Math.sin(t * 6)), 0.55, 'open'); };
+const DO = {
+  calm() {},
+  happy(B, w, u, t) { w.stretch = 1.08; w.hop = 0.5 * Math.abs(Math.sin(u * 7)) * (1 - after(u, 1.1)); ears(w, -0.25); w.tailLift = 1.1; B.wag = 0.9; both(B, 1.1, lerp(0.75, 0.1, after(u, 1.2)), 0.35, 'open'); w.headPitch = -0.12; },
+  smug(B, w, u, t, m, i) { w.stretch = 1.06; w.puff = 1.16; w.headPitch = -0.2; w.headRoll = 0.1; touch(B, i, heart(B)); paw(B, 1 - i, 1.15, -0.5, 0, 'fist'); w.tailLift = 0.9; w.tailCurl = 0.25; w.sway = 0.05 * Math.sin(t * 2); },
+  suspicious(B, w, u, t, m, i) { w.lean += 0.28; w.crouch = 0.12; ears(w, -0.3, 0.1); touch(B, i, chin(B)); paw(B, 1 - i, 0.4, -0.35, 0.4); w.tailLift = 0.2; w.headRoll = 0.14 * (after(u, 1.9) ? 1 : 0); },
+  angry(B, w, u, t, m, i) { const swat = between(u, 0.75, 1.0, 0.1); w.hunch = 0.7; w.puff = 1.3; w.stretch = 1.06; w.lean += 0.22; w.bristle = 1; ears(w, 0.95); w.tailLift = 1.2; B.wag = 1; w.hop = u < 0.7 ? 0.2 * Math.abs(Math.sin(t * 10)) : 0; paw(B, i, 0.7, 0.75 - swat * 0.9, 0.45 + swat * 0.45, 'fist'); paw(B, 1 - i, 1.15, -0.3, 0.25, 'fist'); },
+  sad(B, w, u, t, m, i) { w.hunch = 0.95; w.headPitch = 0.3; ears(w, 0.85); w.tailLift = -0.2; w.crouch = 0.2; w.stretch = 0.95; both(B, 0.25, -0.75, 0.3); w.sway = 0.03 * Math.sin(t); },
+  surprised(B, w, u) { w.hop = 0.9 * between(u, 0.08, 0.2, 0.1); w.stretch = 1.17; w.puff = 1.15; w.bristle = 0.9 * (1 - after(u, 0.9)); ears(w, -0.3); w.tailLift = 1.25; both(B, 1.3, lerp(0.6, 0.05, after(u, 1)), 0.35, 'open'); w.lean -= 0.14; },
+  tired(B, w, u, t) { const nod = after(u, 0.7, 1) * (1 - after(u, 1.95, 0.1)); w.stretch = 0.92; w.hunch = 0.5 + 0.4 * nod; w.headPitch = 0.12 + 0.42 * nod; w.headRoll = 0.2 * nod; ears(w, 0.4 + 0.3 * nod); w.tailLift = -0.1; w.sway = 0.07 * Math.sin(t * 1.3); both(B, 0.45, -0.9, 0.15); },
+  joking(B, w, u, t, m, i) { const shrug = between(u, 1.05, 2.0, 0.25); w.lean += 0.2 * (1 - shrug); w.headRoll = (i ? -1 : 1) * (0.1 + 0.12 * shrug); w.hunch = 0.35 * shrug; ears(w, -0.15); w.tailLift = 0.85; B.wag = 0.45; paw(B, i, 0.8 + 0.5 * shrug, -0.05 + 0.12 * Math.sin(t * 5) * (1 - shrug), 0.65, 'open'); paw(B, 1 - i, 0.6 + 0.6 * shrug, -0.45 + 0.4 * shrug, 0.35, 'open'); },
+  needling(B, w, u, t, m, i) { const poke = Math.max(0, Math.sin((u - 0.6) * 7)) * between(u, 0.6, 2.2); w.lean += 0.26 + 0.08 * poke; w.headRoll = i ? -0.18 : 0.18; ears(w, -0.2); w.tailLift = 1; w.tailCurl = 0.28; B.wag = 0.35; if (u > 0.5) { touch(B, i, mix3(B.J.shoulders[i], add(m.J.chest, [0, 4, 8]), 0.62 + 0.38 * poke)); B.hands[i].paw = 'point'; } paw(B, 1 - i, 1.15, -0.5, -0.05, 'fist'); },
+  'straight face'(B, w, u, t, m, i) { w.stretch = 1.05; w.puff = 1.12 + 0.1 * between(u, 1.3, 2.9); folded(B); ears(w, 0.05); w.tailLift = 0.25; w.headPitch = -0.22 * between(u, 1.75, 2.6); w.hunch = 0.15 * between(u, 2.4, 2.9); },
+  cracking(B, w, u, t, m, i) { if (u < 1.3) { const k = after(u, 0.5, 0.5); folded(B); w.puff = 1.1 + 0.25 * k; w.hunch = 0.6 * k; w.headPitch = 0.25 * k; ears(w, 0.5 * k); touch(B, i, mouthOf(B), k); } else laughs(B, w, u - 1.3, t, i); },
+  laughing(B, w, u, t, m, i) { laughs(B, w, u, t, i); },
+  flattering(B, w, u, t, m, i) { const bow = between(u, 0.35, 1.25, 0.35); w.lean += 0.1 + 0.42 * bow; w.headPitch = 0.22 * bow; w.crouch = 0.14; w.stretch = 0.97; ears(w, -0.2); B.wag = 0.35; w.tailLift = 0.7; touch(B, 1 - i, heart(B)); if (u > 1.2) touch(B, i, mix3(B.J.shoulders[i], m.J.chest, 0.7)); else paw(B, i, 1.2, -0.2, 0.3, 'open'); B.hands[i].paw = 'open'; },
+  unimpressed(B, w, u, t, m, i) { folded(B); w.lean -= 0.12; w.headRoll = (i ? 1 : -1) * 0.12; w.headPitch = -0.16 * between(u, 1, 1.8); ears(w, 0.35, 0.1); w.tailLift = 0.15; B.wag = 0.15; w.hunch = 0.1; w.stretch = 1.02 - 0.06 * between(u, 2.2, 2.8); },
+  sneaky(B, w, u, t) { w.crouch = 0.6; w.hunch = 0.65; w.lean += 0.3; ears(w, 0.55); w.tailLift = -0.1; w.tailCurl = 0.25; for (const k of [0, 1]) paw(B, k, 0.12, -0.08 + (k ? 1 : -1) * 0.09 * Math.sin(t * 7), 0.6, 'open'); },
+  plotting(B, w, u, t, m, i, p) { const q = p ?? m, j = q.pos[0] > B.pos[0] ? 1 : 0; w.crouch = 0.32; w.lean += 0.2; w.sway = (j ? 1 : -1) * 0.14; ears(w, -0.15, 0.2); w.tailLift = 0.4; touch(B, j, add(mouthOf(B), [j ? 20 : -20, 6, 4])); B.hands[j].paw = 'open'; if (u > 0.7) { touch(B, 1 - j, mix3(B.J.shoulders[1 - j], m.J.chest, 0.45)); B.hands[1 - j].paw = 'point'; } else paw(B, 1 - j, 0.4, -0.4, 0.4); },
+  'sizing up'(B, w, u, t, m, i) { w.stretch = 1.05; w.lean -= 0.1; w.headRoll = (i ? -1 : 1) * 0.16; w.headPitch = 0.3 * between(u, 0.75, 1.3) - 0.2 * between(u, 1.35, 1.9); touch(B, 1 - i, chin(B)); paw(B, i, 0.3, -0.35, 0.45, 'fist'); ears(w, -0.15, 0.2); w.tailLift = 0.6; },
+  daring(B, w, u) { const k = after(u, 0.2, 1.6); w.stretch = 1.02 + 0.08 * k; w.puff = 1.1 + 0.2 * k; w.lean += 0.12 + 0.2 * k; w.headPitch = 0.12; w.bristle = 0.8 * k; ears(w, 0.3 * k); w.tailLift = 0.6 + 0.6 * k; both(B, 1.15, -0.72, 0.12, 'fist'); },
+  'backing down'(B, w, u, t, m, i) { const k = after(u, 0.6, 0.5); w.stretch = 1.05 - 0.12 * k; w.puff = 1.15 - 0.2 * k; w.lean += 0.12 - 0.34 * k; w.hunch = 0.85 * k; w.crouch = 0.3 * k; ears(w, 0.9 * k); w.tailLift = 0.8 - 1.0 * k; if (k > 0.3) both(B, 0.8, 0.12, 0.55, 'open'); else both(B, 1.1, -0.7, 0.1, 'fist'); },
+  stung(B, w, u, t, m, i) { const k = after(u, 0.9, 0.4); w.hop = 0.55 * between(u, 0.06, 0.16, 0.09); w.stretch = 1.15 - 0.09 * k; w.bristle = 1 - 0.4 * k; w.puff = 1.15 + 0.12 * k; ears(w, lerp(-0.3, 0.7, k)); w.tailLift = 1.15; B.wag = 0.8 * k; w.lean += lerp(-0.2, 0.16, k); if (u < 0.95) both(B, 1.25, 0.35, 0.3, 'open'); else { paw(B, 1 - i, 1.15, -0.5, 0, 'fist'); paw(B, i, 0.6, 0.15 + 0.12 * Math.sin(t * 9), 0.65, 'point'); } },
+  grudge(B, w, u, t, m, i) { B.away = true; folded(B); w.hunch = 0.45; w.lean += 0.05; ears(w, 0.6, 0.45); w.tailLift = 0.05; B.wag = 0.5 * between(u, 1.4, 2.6); w.headPitch = 0.1; w.stretch = 0.97; },
+  gloating(B, w, u, t, m, i) { const k = after(u, 0.6); w.puff = 1.24; w.stretch = 1.07; w.headPitch = -0.3 * k * (1 - after(u, 2.1)); touch(B, i, heart(B)); paw(B, 1 - i, 1.2, -0.5, 0, 'fist'); w.sway = 0.1 * Math.sin(t * 3); w.tailLift = 1.1; w.tailCurl = 0.3; B.wag = 0.55; ears(w, -0.2); },
+  caught(B, w, u, t, m, i) { if (u < 1.65) { w.stretch = 1.1; ears(w, 0.8); w.tailLift = -0.2; w.bristle = 0.7; w.lean -= 0.16; B.tremble = Math.max(B.tremble, 0.6); both(B, 1.2, 0.5, 0.35, 'open'); } else { both(B, 0.3, -0.7, -0.35); w.sway = 0.09 * Math.sin(t * 2.6); w.headRoll = 0.14; ears(w, -0.1, 0.25); w.tailLift = 0.3; B.wag = 0.3; w.puff = 0.96; } },
+};
+const BASE = { stretch: 1, lean: 0, sway: 0, puff: 1, crouch: 0, hunch: 0, headPitch: 0, headRoll: 0, earL: 0, earR: 0, tailLift: 0.45, tailCurl: 0.12, bristle: 0, hop: 0, fours: 0, squash: 0, dive: 0 };
+const IDLE = { // how each one waits in the dark
+  cook(B, w) { folded(B); w.tailLift = 0.2; }, shopper(B, w) { w.crouch = 0.45; w.hunch = 0.35; w.lean += 0.12; both(B, 0.5, -0.7, 0.35); w.tailLift = -0.5; w.tailCurl = -0.1; }, nonna(B, w) { w.hunch = 0.4; both(B, 0.2, -0.45, 0.6); w.tailLift = 0.1; },
+  host(B, w) { both(B, 0.35, -0.75, -0.35); w.stretch = 1.03; }, 'prep hand'(B, w, t) { w.stretch = 0.9; w.hunch = 0.35; w.sway = 0.04 * Math.sin(t * 0.8); B.hands[1].prop = 'mug'; paw(B, 1, 0.35, -0.3, 0.55, 'fist'); paw(B, 0, 0.5, -0.85, 0.2); }, forager(B, w, t) { both(B, 0.9, 0.25, 0.65, 'open'); w.headRoll = 0.12 * Math.sin(t * 1.1); },
+};
+const FLOORLIGHT = [935, -150];
+class Raccoon {
+  constructor(id, home) { this.id = id; this.home = home; this.B = new Body(KEY[id], home.at[0], home.at[1], 0); this.B.alt = home.alt ?? 0; this.E = new Eyes(id, 1); this.t = rnd(0, 20); this.L = 0; this.goalL = 0; this.state = 'home'; this.spot = null; this.acting = false; this.mark = null; this.mate = null; this.pause = rnd(0, 1); this.twitch = rnd(1, 5); this.warm(); }
+  warm() { for (let n = 0; n < 150; n++) this.step(1 / 60, null); }
+  come(spot) { this.spot = spot; if (this.state === 'home' && (this.home.alt || this.home.inside)) this.leap(this.home.foot, 0, 'out'); else if (this.state !== 'leap') this.state = 'out'; else this.then = 'out'; }
+  leave() { this.acting = false; this.E.act('calm'); this.mark = this.mate = null; this.goalL = 0; this.spot = null; if (this.state === 'out') this.state = 'back'; else if (this.state === 'leap' && this.to[2] === 0) this.then = 'back'; }
+  leap(p, alt, then) { const B = this.B; this.state = 'leap'; this.from = [B.pos[0], B.pos[1], B.alt]; this.to = [p[0], p[1], alt]; this.lt = -0.22; this.ld = alt > B.alt ? 0.5 + Math.abs(alt - B.alt) / 420 : 0.34 + Math.abs(alt - B.alt) / 700; this.then = then; B.goal = null; }
+  act(f, mark, mate) { this.acting = true; this.mark = mark; this.mate = mate; this.E.act(f); this.goalL = 1; }
+  arrived() { return this.state === 'out' && this.spot && Math.hypot(this.B.pos[0] - this.spot[0], this.B.pos[1] - this.spot[1]) < 16; }
+  dir(p) { const h = this.B.J.head; return [clamp((p[0] - h[0]) / 190, -1, 1), clamp((h[1] - p[1]) / 150, -1, 1)]; }
+  step(dt, watch) { // watch: a point in the room worth looking at when it has nothing else on
+    const { B, E } = this, w = B.want; this.t += dt; const t = this.t; Object.assign(w, BASE); B.tremble = 0; B.wag = 0; B.away = false; B.speedMul = { nonna: 2, 'prep hand': 2, cook: 1.5, host: 1.4 }[this.id] ?? 1.15;
+    B.hands.forEach((h) => { h.t = B.restHand(h.s); h.paw = 'open'; h.prop = null; });
+    const m = this.mark, i = m && m.pos[0] < B.pos[0] ? 0 : 1, f = E.feel ?? 'calm';
+    if (this.state === 'home') { IDLE[this.id](B, w, t); if (t > this.twitch) { const k = t - this.twitch; w[this.twitch * 7 % 2 < 1 ? 'earL' : 'earR'] += 0.6 * between(k, 0, 0.12, 0.08); if (k > 0.5) this.twitch = t + rnd(1.5, 6); } if (this.acting) { w.lean += 0.1; w.stretch += 0.03; ears(w, -0.2); } }
+    B.tremble = E.shake * 0.9; B.bounce = E.laugh * 0.9;
+    if (this.acting && this.state !== 'home' && DO[f]) { const mk = m ?? VIEWER(B); DO[f](B, w, E.t - E.at, t, mk, i, this.mate);
+      const amp = lerp(0.62, 1.05, (amount - 0.5) / 0.55); for (const c in BASE) w[c] = BASE[c] + (w[c] - BASE[c]) * amp; for (const h of B.hands) h.t = mix3(B.restHand(h.s), h.t, Math.min(1.04, amp + 0.12)); }
+    // where it goes
+    if (this.state === 'leap') { this.lt += dt; const u = clamp(this.lt / this.ld, 0, 1), a = this.from, z = this.to, up = z[2] > a[2]; if (this.lt < 0) w.crouch = 0.55; else { const px = B.pos[0], pz = B.pos[1], s = smooth(u); B.pos[0] = lerp(a[0], z[0], s); B.pos[1] = lerp(a[1], z[1], up ? s * s : Math.min(1, s * 1.6)); B.alt = lerp(a[2], z[2], up ? 1 - (1 - u) ** 2 : u * u) + Math.sin(Math.PI * u) * 34; for (const q of B.feet) { q.p[0] += B.pos[0] - px; q.p[2] += B.pos[1] - pz; q.step = null; } w.stretch = 1.1; both(B, 0.8, up ? 0.9 : 0.5, 0.4, 'open'); w.tailLift = 1; if (u >= 1) { B.alt = z[2]; this.state = z[2] || (this.then === 'home') ? 'home' : this.then; B.ch.crouch.v = 5; } } }
+    else if (this.state === 'out' && this.spot) { if (Math.hypot(B.pos[0] - this.spot[0], B.pos[1] - this.spot[1]) > 9) B.goal = [...this.spot]; }
+    else if (this.state === 'back') { const p = this.home.foot ?? this.home.at; if (Math.hypot(B.pos[0] - p[0], B.pos[1] - p[1]) < 14) { if (this.home.foot) this.leap(this.home.at, this.home.alt ?? 0, 'home'); else { this.state = 'home'; B.goal = null; } } else B.goal = [...p]; }
+    // where it looks: the eyes get there first, the head after, the body last
+    const J = B.J; let look = null;
+    if (m) E.mark = this.dir(m.J.head); if (this.mate) E.mate = this.dir(this.mate.J.head);
+    if (this.acting && E.t < E.free) { const who = E.to === 'mark' ? m : E.to === 'mate' ? this.mate : null; if (who) { look = who.J.head; E.aim = this.dir(look); } else { const side = m && !B.away ? Math.sin(Math.atan2(m.pos[0] - B.pos[0], 160)) * 0.5 : 0; look = [J.head[0] + (E.aim[0] + side) * 210, J.head[1] - E.aim[1] * 150, J.head[2] + 190]; } }
+    else if (m) look = m.J.head; else if (watch) look = watch; else look = [J.head[0] + E.aim[0] * 170, J.head[1] - E.aim[1] * 90, J.head[2] + 220];
+    B.lookAt = look; B.faceAt = m && this.state !== 'home' ? [B.away ? 2 * B.pos[0] - m.pos[0] : m.pos[0], 0, m.pos[1] + 80] : [B.pos[0] + (look[0] - B.pos[0]) * 0.25, 0, B.pos[1] + 200];
+    E.step(dt, this.acting && E.t < E.free ? null : m || watch ? this.dir(look) : null);
+    B.rim = E.rim; this.L += (this.goalL - this.L) * Math.min(1, dt * (this.goalL > this.L ? 3.2 : 1.6)); B.update(dt, t);
+  }
+  draw(g, light = FLOORLIGHT) { const B = this.B, h = this.home, inside = h.inside && (this.state === 'home' || (this.state === 'leap' && B.alt < h.rim && Math.abs(B.pos[1] - h.at[1]) < 22)); B.draw(g, light, { light: this.L, eyes: this.E, clipY: inside ? -62 * K - h.rim : null }); }
+}
+const VIEWER = (B) => ({ pos: [B.pos[0] + 60, B.pos[1] + 420], J: { head: [B.pos[0] + 25, B.J.head[1], B.pos[1] + 420], chest: [B.pos[0] + 60, B.J.chest[1], B.pos[1] + 420] } });
+// ---------- the alley ----------
+// Two sets, one for a wide window and one for a phone. at [x, z], alt how high it sits, foot where it lands when it climbs down.
+const SETS = {
+  wide: { W: 1000, H: 560, floor: 474, mid: 500, landing: [24, 190, 196], crates: [[246, 74, 70]], stove: 372, jars: [560, 130, 186], bin: [676, 128], door: 950, lamp: 470,
+    home: { shopper: { at: [120, -84], alt: 196, foot: [214, -20] }, 'prep hand': { at: [168, -34] }, cook: { at: [492, -46] }, nonna: { at: [612, -52] }, forager: { at: [742, -84], alt: 26, inside: true, rim: 82, foot: [742, -10] }, host: { at: [872, -46] } } },
+  tall: { W: 640, H: 800, floor: 690, mid: 320, landing: [10, 210, 330], crates: [[12, 40, 44]], stove: 0, jars: [276, 140, 236], bin: [420, 112], door: 612, lamp: 330,
+    home: { shopper: { at: [118, -84], alt: 330, foot: [170, -20] }, 'prep hand': { at: [86, -34] }, cook: { at: [222, -48] }, nonna: { at: [352, -52] }, forager: { at: [477, -84], alt: 26, inside: true, rim: 82, foot: [477, -10] }, host: { at: [574, -46] } } },
+};
+let set = null, gang = [], cam = null, glow = 0;
+function drawAlley(g, S, t, lit) {
+  const { W, H, floor } = S, back = -110 * K, front = -62 * K, top0 = -floor, x0 = -80, x1 = W + 80;
+  let l = g.createLinearGradient(0, top0, 0, back); l.addColorStop(0, '#0a0f18'); l.addColorStop(1, '#172133'); g.fillStyle = l; g.fillRect(x0, top0, x1 - x0, floor + 2);
+  g.strokeStyle = 'rgba(130,150,190,0.06)'; g.lineWidth = 1; g.beginPath(); for (let y = back - 14, r = 0; y > top0; y -= 15, r++) { g.moveTo(x0, y); g.lineTo(x1, y); for (let x = x0 + (r % 2) * 24; x < x1; x += 48) { g.moveTo(x, y); g.lineTo(x, y + 15); } } g.stroke();
+  l = g.createRadialGradient(S.lamp, back - 120, 30, S.lamp, back - 120, W * 0.62); l.addColorStop(0, `rgba(96,120,166,${0.24 + 0.2 * lit})`); l.addColorStop(1, 'rgba(86,108,150,0)'); g.fillStyle = l; g.fillRect(x0, top0, x1 - x0, floor + back);
+  g.fillStyle = `rgba(242,165,65,${0.035 + 0.04 * lit})`; for (let i = 0; i < 9; i++) { const y = back - 330 + i * 25; g.beginPath(); g.moveTo(S.lamp - 190, y); g.lineTo(S.lamp + 190, y + 30); g.lineTo(S.lamp + 190, y + 43); g.lineTo(S.lamp - 190, y + 13); g.fill(); }
+  g.fillStyle = '#0d121b'; g.fillRect(x0, back, x1 - x0, H - floor - back + 60); g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x0, back, x1 - x0, 3);
+  g.fillStyle = 'rgba(242,165,65,0.07)'; g.beginPath(); g.moveTo(x1, back - 190); g.lineTo(x1, back); g.lineTo(S.door - 0.32 * W, back); g.fill(); g.beginPath(); g.moveTo(x1, back); g.lineTo(x1, 110); g.lineTo(S.door - 0.7 * W, 110); g.lineTo(S.door - 40, back); g.fill();
+  g.fillStyle = 'rgba(242,165,65,0.5)'; g.fillRect(S.door, back - 186, x1 - S.door, 186);
+  l = g.createRadialGradient(0, 0, 10, 0, 0, 300); l.addColorStop(0, `rgba(255,196,110,${0.24 * lit})`); l.addColorStop(1, 'rgba(255,196,110,0)'); g.save(); g.translate(S.mid, 22); g.scale(1, 0.2); g.fillStyle = l; g.fillRect(-300, -300, 600, 600); g.restore(); // the light they step into
+  const prop = (f) => { g.save(); g.translate(2.4, -1.8); g.fillStyle = 'rgba(242,165,65,0.42)'; f(); g.restore(); g.fillStyle = INK; f(); }, box = (x, y, w, h, r = 4) => { g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); }, lid = (a, b, y) => { g.fillStyle = '#1d2738'; g.fillRect(a, back - y, b - a, front - back); };
+  { const [x, w, y] = S.landing; prop(() => { g.beginPath(); g.moveTo(x + w - 14, front - y); g.lineTo(x + w - 4, front - y); g.lineTo(x + w + 130, top0); g.lineTo(x + w + 120, top0); g.fill(); }); lid(x, x + w, y); g.fillStyle = 'rgba(5,7,10,0.7)'; for (let k = x + 6; k < x + w; k += 9) g.fillRect(k, back - y, 3, front - back); prop(() => { box(x, front - y, w, 6, 2); const lx = x + w - 44; box(lx, front - y, 3, y, 1); box(lx + 24, front - y, 3, y, 1); for (let k = 12; k < y; k += 16) box(lx, front - y + k, 27, 2.5, 1); }); }
+  for (const [x, w, h] of S.crates) { prop(() => box(x, front - h, w, h, 3)); lid(x + 1, x + w - 1, h); g.fillStyle = 'rgba(242,165,65,0.1)'; for (let k = 1; k < 3; k++) box(x + w * k / 3, front - h + 5, 2, h - 9, 1); }
+  if (S.stove) { const x = S.stove; prop(() => { box(x, front - 62, 84, 64, 8); box(x - 8, front - 67, 100, 7, 2); box(x + 28, front - 91, 60, 26, 5); }); g.fillStyle = `rgba(242,165,65,${0.42 + 0.14 * Math.sin(t * 9) + 0.08 * Math.sin(t * 23)})`; for (let i = 0; i < 3; i++) box(x + 18 + i * 20, front - 32, 8, 13, 2); }
+  { const [x, w, y] = S.jars; prop(() => { box(x, back - y, w, 6, 2); for (let i = 0; i < Math.floor(w / 26); i++) box(x + 8 + i * 25, back - y - 22 + (i % 2) * 5, 17, 22 - (i % 2) * 5, 4); }); }
+  { const [x, w] = S.bin; g.fillStyle = '#020304'; g.fillRect(x + 4, back - 84, w - 8, front - back); prop(() => { g.beginPath(); g.moveTo(x + 4, back - 84); g.lineTo(x + w - 4, back - 84); g.lineTo(x + w - 12, back - 152); g.lineTo(x + 12, back - 152); g.fill(); }); }
+}
+const binFront = (g, S) => { const [x, w] = S.bin, y = -62 * K; for (const [c, dx, dy] of [['rgba(242,165,65,0.42)', 2.4, -1.8], [INK, 0, 0]]) { g.fillStyle = c; g.beginPath(); g.roundRect(x + dx, y - 80 + dy, w, 80, 4); g.roundRect(x - 4 + dx, y - 84 + dy, w + 8, 7, 3); g.fill(); } g.fillStyle = 'rgba(242,165,65,0.1)'; for (let i = 1; i < 4; i++) g.fillRect(x + w * i / 4, y - 70, 2, 62); };
+const railing = (g, S) => { const [x, w, y] = S.landing, f = -62 * K - y; for (const [c, dx, dy] of [['rgba(242,165,65,0.42)', 1.8, -1.4], [INK, 0, 0]]) { g.fillStyle = c; g.fillRect(x + dx, f - 40 + dy, w, 3); for (let k = 0; k <= 4; k++) g.fillRect(x + (w - 3) * k / 4 + dx, f - 40 + dy, 3, 42); } };
+// ---------- the scenes ----------
+// order: who stands where, left to right. steps: [seconds, who, feeling | 'watch' | 'gone', about whom, with whom]. The first two walk out and the clock waits for them.
+const PLAY = {
+  'A joke lands': ['The cook tells the shopper one.', 10.5, ['shopper', 'cook', 'nonna', 'forager'], [[0, 'cook', 'joking', 'shopper'], [1.2, 'shopper', 'straight face', 'cook'], [0.6, 'forager', 'watch', 'cook'], [3.2, 'forager', 'laughing', 'cook'], [3.5, 'cook', 'gloating', 'shopper'], [4.4, 'shopper', 'cracking', 'cook'], [4.6, 'nonna', 'watch', 'cook'], [6.1, 'cook', 'laughing', 'shopper'], [7, 'nonna', 'unimpressed', 'cook'], [7.4, 'shopper', 'laughing', 'cook']]],
+  'Getting a rise': ['The shopper needles the cook until it works.', 12.5, ['prep hand', 'shopper', 'cook', 'host'], [[0, 'shopper', 'needling', 'cook'], [1.3, 'cook', 'unimpressed', 'shopper'], [2, 'host', 'watch', 'cook'], [2.4, 'prep hand', 'watch', 'cook'], [3.6, 'shopper', 'needling', 'cook'], [4.7, 'cook', 'stung', 'shopper'], [5.8, 'shopper', 'gloating', 'cook'], [6.6, 'host', 'straight face', 'cook'], [7.8, 'cook', 'grudge', 'shopper'], [8.8, 'prep hand', 'laughing', 'cook'], [9.6, 'shopper', 'gone']]],
+  'A plot, seen': ['The forager and the shopper want something of Nonna\'s.', 12, ['shopper', 'forager', 'nonna'], [[0, 'forager', 'sneaky', 'nonna', 'shopper'], [1.4, 'shopper', 'sizing up', 'forager'], [3, 'forager', 'plotting', 'nonna', 'shopper'], [3.5, 'shopper', 'plotting', 'nonna', 'forager'], [3.6, 'nonna', 'watch', 'forager'], [6, 'nonna', 'daring', 'forager'], [6.9, 'forager', 'caught', 'nonna'], [7.1, 'shopper', 'caught', 'nonna'], [8.9, 'shopper', 'gone'], [9.5, 'forager', 'gone'], [9.7, 'nonna', 'gloating', 'forager']]],
+  'Who blinks first': ['The cook and Nonna. Nobody says anything.', 12.5, ['shopper', 'cook', 'nonna'], [[0, 'nonna', 'sizing up', 'cook'], [1.2, 'cook', 'daring', 'nonna'], [2.2, 'nonna', 'daring', 'cook'], [3, 'host', 'watch', 'cook', 'stay'], [3.4, 'shopper', 'watch', 'cook'], [3.9, 'forager', 'watch', 'nonna', 'stay'], [5.4, 'cook', 'daring', 'nonna'], [5.5, 'nonna', 'daring', 'cook'], [7.4, 'cook', 'backing down', 'nonna'], [8.4, 'nonna', 'gloating', 'cook'], [8.8, 'shopper', 'laughing', 'cook'], [10, 'cook', 'gone']]],
+  'Flattery': ['The host is after a favour.', 11.5, ['prep hand', 'nonna', 'host'], [[0, 'host', 'flattering', 'nonna'], [1.6, 'nonna', 'unimpressed', 'host'], [3.9, 'host', 'flattering', 'nonna'], [5, 'nonna', 'sizing up', 'host'], [4, 'prep hand', 'watch', 'host'], [6.9, 'nonna', 'joking', 'host'], [8.2, 'host', 'stung', 'nonna'], [9, 'prep hand', 'laughing', 'host']]],
+};
+for (const p of Object.values(PLAY)) p[3].sort((a, b) => a[0] - b[0]);
+const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches, of = (id) => gang.find((a) => a.id === id);
+let run = !quiet, now = 0, scene = null, rest = 4, lastScene = '', mouse = null, mouseAt = -9, regard = null, nextRegard = 1;
+const girthOf = (id) => { const d = BODIES[KEY[id]]; return Math.max(d.hip.w, d.chest.w, d.hr * 1.05); };
+function places(order, pair) { let x = 0; const out = {}; order.forEach((id, i) => { if (i) x += girthOf(order[i - 1]) + girthOf(id) + (pair.includes(id) && pair.includes(order[i - 1]) ? 34 : 20); out[id] = [x, pair.includes(id) ? 58 : 14]; }); const wide = [0, x].map((v, i) => v + (i ? girthOf(order.at(-1)) : -girthOf(order[0]))), c = (wide[0] + wide[1]) / 2; const p = pair.map((id) => out[id][0]), pc = (p[0] + p[1]) / 2, room = (set.W - (wide[1] - wide[0])) / 2 - 12, shift = set.mid - c + clamp(c - pc, -Math.max(0, room), Math.max(0, room)); for (const id in out) out[id][0] += shift; return out; }
+function begin(name) { run = true; const [cap, , order, steps] = PLAY[name], pair = [...new Set(steps.filter((s) => s[2] !== 'watch').map((s) => s[1]))].slice(0, 2); for (const a of gang) if (a.state !== 'home' && !pair.includes(a.id)) a.leave();
+  scene = { name, t: -1, wait: 0, pair, q: [...steps], at: places(order, pair) }; lastScene = name; for (const id of pair) { const a = of(id), o = of(pair.find((p) => p !== id)); a.acting = false; a.E.act('calm'); a.mark = o.B; a.goalL = 1; a.come(scene.at[id]); }
+  $('cap').textContent = cap; $('cap').style.opacity = 1; for (const b of $('scenes').children) b.setAttribute('aria-pressed', b.textContent === name); }
+function finish() { scene = null; rest = now + rnd(6, 10); $('cap').style.opacity = 0; for (const b of $('scenes').children) b.setAttribute('aria-pressed', false); gang.forEach((a) => a.leave()); }
+for (const n of Object.keys(PLAY)) { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.setAttribute('aria-pressed', false); b.onclick = () => begin(n); $('scenes').append(b); }
+function direct(dt) {
+  if (scene) { if (scene.t < 0) { scene.wait += dt; if (scene.pair.every((id) => of(id).arrived()) || scene.wait > 6) scene.t = 0; return; }
+    scene.t += dt; while (scene.q.length && scene.q[0][0] <= scene.t) { const [, id, what, mark, mate] = scene.q.shift(), a = of(id); if (what === 'gone') { a.leave(); continue; } const m = of(mark).B;
+      if (what === 'watch') { a.acting = false; a.mark = m; a.goalL = mate ? 0.32 : 0.6; if (!mate) a.come(scene.at[id]); } else { a.act(what, m, mate ? of(mate).B : null); if (scene.at[id] && a.state !== 'out') a.come(scene.at[id]); if (what === 'backing down') a.spot = [a.spot[0] + Math.sign(a.spot[0] - m.pos[0]) * 26, a.spot[1] - 10]; if (what === 'daring' && a.spot) a.spot = [scene.at[id][0] + Math.sign(m.pos[0] - a.spot[0]) * 9, a.spot[1]]; } }
+    if (scene.t > PLAY[scene.name][1]) finish(); return; }
+  if (now > nextRegard) { regard = Math.random() < 0.6 ? gang[Math.floor(rnd(0, 6))] : null; nextRegard = now + rnd(1.5, 4); } // in between they keep an eye on each other
+  for (const a of gang) if (a.until && now > a.until) { a.until = 0; a.leave(); }
+  if (now > rest && gang.every((a) => a.state === 'home')) { const names = Object.keys(PLAY).filter((n) => n !== lastScene); begin(names[Math.floor(rnd(0, names.length))]); }
+}
+const fitC = (c) => { const d = Math.min(2, devicePixelRatio || 1), w = Math.round(c.clientWidth * d), h = Math.round(c.clientHeight * d); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); return [g, c.clientWidth, c.clientHeight]; };
+const at = (c, e) => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+function dress(name) { if (set === SETS[name]) return; set = SETS[name]; gang = Object.entries(set.home).map(([id, h]) => new Raccoon(id, h)); cam = { x: set.W / 2, w: set.W, b: set.H - set.floor }; scene = null; $('cap').style.opacity = 0; }
+const world = ([u, v]) => { const h = cam.w * set.H / set.W; return [cam.x + (u - 0.5) * cam.w, cam.b - (1 - v) * h]; }; // where a point of the picture is, in floor coordinates
+function alley(dt) {
+  const [g, W, H] = fitC($('row')); dress(W < 560 ? 'tall' : 'wide'); direct(dt); const S = set;
+  let pt = null; if (mouse && now - mouseAt < 4 && mouse[0] > 0 && mouse[0] < 1 && mouse[1] > 0 && mouse[1] < 1) { const q = world(mouse); pt = [q[0], -q[1] + 60, 190]; }
+  for (const a of gang) { const n = Math.max(1, Math.ceil(dt / 0.017)); for (let k = 0; k < n; k++) a.step(dt / n, a.mark ? null : pt ?? (scene ? of(scene.pair[k % 2]).B.J.head : regard && regard !== a ? regard.B.J.head : null)); }
+  // the camera leans in on whoever has come out
+  const out = gang.filter((a) => a.state === 'out' && a.spot), xs = out.flatMap((a) => [a.spot[0] - girthOf(a.id) - 46, a.spot[0] + girthOf(a.id) + 46]); let gw = S.W, gx = S.W / 2, gb = S.H - S.floor;
+  if (out.length) { const lo = Math.min(...xs), hi = Math.max(...xs); gw = clamp(hi - lo, S === SETS.wide ? 610 : 360, S.W); gx = clamp((lo + hi) / 2, gw / 2, S.W - gw / 2); gb = lerp(66, S.H - S.floor, (gw - 360) / (S.W - 360)); }
+  const e = Math.min(1, dt * 1.7); cam.w += (gw - cam.w) * e; cam.x += (clamp(gx, cam.w / 2, S.W - cam.w / 2) - cam.x) * e * 1.3; cam.x = clamp(cam.x, cam.w / 2, S.W - cam.w / 2); cam.b += (gb - cam.b) * e; glow += (Math.max(0, ...gang.map((a) => (a.state === 'out' ? a.goalL : 0))) - glow) * Math.min(1, dt * 2.4);
+  g.fillStyle = '#0d121b'; g.fillRect(0, 0, W, H); const s = W / cam.w; g.save(); g.scale(s, s); g.translate(cam.w / 2 - cam.x, H / s - cam.b); drawAlley(g, S, now, glow);
+  for (const a of gang) { if (a.home.inside && a.state === 'home') continue; const B = a.B, y = a.state === 'home' ? B.alt : 0, away = clamp((B.pos[0] - S.door) / 900, -1, 0); g.fillStyle = 'rgba(0,0,0,0.42)'; g.beginPath(); g.ellipse(B.pos[0] + away * 40, B.pos[1] * K - y + 3, B.def.hip.w * (1.1 - away * 0.4), 9, 0, 0, 7); g.fill(); }
+  const list = [...gang].sort((a, b) => a.B.pos[1] - b.B.pos[1]); let bin = false, rail = false; for (const a of list) { if (!bin && a.B.pos[1] > -62) { binFront(g, S); bin = true; } if (!rail && a.B.pos[1] > -62) { railing(g, S); rail = true; } a.draw(g, [S.door + 10, -150]); } if (!bin) binFront(g, S); if (!rail) railing(g, S); g.restore();
+}
+$('row').addEventListener('click', (e) => { run = true; if (scene) return; const q = world(at($('row'), e)), a = [...gang].sort((x, y) => { const d = (r) => { const h = proj(r.B.J.head); return Math.hypot(h[0] - q[0], h[1] - q[1]); }; return d(x) - d(y); })[0]; if (a.until) return; for (const o of gang) if (o.until) { o.until = 0; o.leave(); } a.mark = null; a.come([clamp(a.B.pos[0], set.mid - set.W * 0.25, set.mid + set.W * 0.25), 60]); a.act(['caught', 'sizing up', 'unimpressed', 'joking', 'gloating'][Math.floor(rnd(0, 5))], null, null); a.until = now + 6; rest = Math.max(rest, now + 10); });
+// ---------- the close-up ----------
+const LINES = { calm: 'Liver in. Ninety seconds a side.', happy: 'Look at that crust.', smug: 'My recipe. Write that down.', suspicious: 'You turned it. I saw you turn it.', angry: 'Put down the tongs.', sad: 'No cream. Nobody told me.', surprised: 'It worked?', tired: 'I am not asleep.' };
+const SCENE = [['calm', 2600], ['suspicious', 3500], ['angry', 2900], ['surprised', 2900], ['smug', 3700], ['happy', 2800]], FIRST = { cook: 'gloating', shopper: 'needling', nonna: 'unimpressed', host: 'flattering', 'prep hand': 'tired', forager: 'happy' };
+let who = 'cook', hero = null, timer = 0, dim = 0, ptr = null, ptrAt = -9;
+const partner = (B) => ({ pos: [B.pos[0] + 175, 30], J: { head: [B.pos[0] + 175, B.J.head[1], 70], chest: [B.pos[0] + 150, B.J.chest[1], 40] } }); // somebody just out of the picture
+function show(f, talk = true) { run = true; hero.act(f, partner(hero.B), partner(hero.B)); for (const b of $('feel').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.f === f); clearTimeout(dim); $('say').textContent = talk && who === 'cook' ? LINES[f] ?? '' : ''; $('say').style.opacity = 1; dim = setTimeout(() => { hero.goalL = 0.12; hero.acting = false; hero.mark = null; hero.E.act('calm'); $('say').style.opacity = 0; }, Math.max(3200, (ACT[f].at(-1)[0] + 1.3) * 1000)); }
+function meet(id) { stop(); clearTimeout(dim); $('say').style.opacity = 0; who = id; hero = new Raccoon(id, { at: [0, 0] }); hero.state = 'out'; hero.spot = [0, 0]; hero.goalL = hero.L = 0.12; for (const b of $('feel').querySelectorAll('button')) b.setAttribute('aria-pressed', false); if (!quiet) dim = setTimeout(() => show(FIRST[id]), 1300); }
+function stop() { clearTimeout(timer); timer = 0; $('play').textContent = 'Play the scene'; }
+function play(i = 0) { if (i >= SCENE.length) return stop(); show(SCENE[i][0]); $('play').textContent = 'Stop'; timer = setTimeout(() => play(i + 1), SCENE[i][1]); }
+$('play').onclick = () => (timer ? stop() : play());
+for (const [name, list] of Object.entries(GROUPS)) { const row = document.createElement('div'); row.className = 'set'; row.innerHTML = `<span class="l">${name}</span>`; for (const f of list) { const b = document.createElement('button'); b.type = 'button'; b.dataset.f = f; b.textContent = f; b.setAttribute('aria-pressed', false); b.onclick = () => { stop(); show(f); }; row.append(b); } $('feel').append(row); }
+for (const [n, v] of [['A hint', 0.5], ['Quiet', 0.75], ['Broad', 1.05]]) { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.setAttribute('aria-pressed', v === amount); b.onclick = () => { amount = v; for (const c of $('amt').querySelectorAll('button')) c.setAttribute('aria-pressed', c === b); show(hero.E.feel && hero.E.feel !== 'calm' ? hero.E.feel : FIRST[who]); }; $('amt').append(b); }
+for (const id of Object.keys(CAST)) { const b = document.createElement('button'); b.type = 'button'; b.textContent = id; b.setAttribute('aria-pressed', id === who); b.onclick = () => { run = true; for (const c of $('who').children) c.setAttribute('aria-pressed', c === b); meet(id); }; $('who').append(b); }
+addEventListener('pointermove', (e) => { ptr = at($('big'), e); ptrAt = now; mouse = at($('row'), e); mouseAt = now; });
+function closeUp(dt) {
+  const [g, W, H] = fitC($('big')), d = hero.B.def, tall = d.leg + d.hip.h * 0.55 + d.torso + d.chest.h * 0.62 + d.hr * (d.hat === 'toque' ? 3 : d.ear > 1.2 ? 2.7 : 2.1), s = Math.min(H * 0.78 / Math.max(tall, 125), W / 230), n = Math.max(1, Math.ceil(dt / 0.017)), pt = ptr && now - ptrAt < 4 ? [(ptr[0] - 0.5) * 420, hero.B.J.head[1] + (0.4 - ptr[1]) * 260, 230] : null;
+  for (let k = 0; k < n; k++) hero.step(dt / n, pt);
+  const L = hero.L; let l = g.createLinearGradient(0, 0, 0, H); l.addColorStop(0, '#0a0f18'); l.addColorStop(1, '#141d2d'); g.fillStyle = l; g.fillRect(0, 0, W, H); l = g.createRadialGradient(W * 0.55, H * 0.45, 10, W * 0.55, H * 0.45, W * 0.55); l.addColorStop(0, `rgba(96,120,166,${0.14 + 0.3 * L})`); l.addColorStop(1, 'rgba(86,108,150,0)'); g.fillStyle = l; g.fillRect(0, 0, W, H);
+  g.save(); g.translate(W * (W < H ? 0.45 : 0.5), H * (W < H ? 0.8 : 0.87)); g.scale(s, s); g.fillStyle = '#0d121b'; g.fillRect(-W, -34, 2 * W, H); l = g.createRadialGradient(0, 0, 5, 0, 0, 190); l.addColorStop(0, `rgba(255,196,110,${0.22 * L})`); l.addColorStop(1, 'rgba(255,196,110,0)'); g.save(); g.scale(1, 0.2); g.fillStyle = l; g.fillRect(-190, -190, 380, 380); g.restore();
+  g.fillStyle = 'rgba(0,0,0,0.42)'; g.beginPath(); g.ellipse(-14, 3, d.hip.w * 1.3, 9, 0, 0, 7); g.fill(); hero.draw(g, [420, -260]); g.restore();
+}
+const seen = { big: true, row: true }; new IntersectionObserver((es) => es.forEach((e) => (seen[e.target.id] = e.isIntersecting))).observe($('big')); new IntersectionObserver((es) => es.forEach((e) => (seen[e.target.id] = e.isIntersecting))).observe($('row')); // only what is on screen is drawn
+function frame(dt) { now += dt; if (seen.big) closeUp(dt); if (seen.row) alley(dt); }
+let last = 0; function loop(ms) { const dt = Math.min(0.05, (ms - last) / 1000 || 0); last = ms; if (run) frame(dt); requestAnimationFrame(loop); }
+meet('cook'); if (!window.STEP) { frame(0.001); requestAnimationFrame(loop); }
+</script></body></html>
