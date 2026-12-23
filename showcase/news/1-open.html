@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What the news dashboard is for (showcase)</title>
+<meta name="claude:search" content="A decisions page about a Claude and Gemini news dashboard, first of three. Six questions with pictured paths ask what it is for, what a vote may do and how to read it. The reader picks, ranks or spreads points, adds paths of their own, and types or dictates notes, which save. Four looks can be tried. Also a product direction survey.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;500&family=Libre+Franklin:wght@400;600;800&family=Schibsted+Grotesk:wght@400;600;800;900&family=Source+Sans+3:ital,wght@0,400;0,500;0,600;1,400&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<style>
+/* Layout: a ballot. Premises on top, questions as rows of path cards, a fixed tally bar at the foot. Colours come from LOOKS in the script; these are the first look's light values, as a fallback. */
+:root { color-scheme: light; --paper:#eceee7; --card:#f9faf5; --well:#e2e5dc; --ink:#18201d; --ink2:#44504b; --ink3:#5a665f; --line:#cdd3c9; --pick:#3a3ed2; --onpick:#ffffff; --gain:#1c7550; --cost:#ad4f1a;
+  --disp:"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif; --body:"Source Sans 3","Segoe UI",system-ui,sans-serif; --pic:"Source Sans 3","Segoe UI",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,Consolas,monospace; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-padding-bottom: 130px; } #qs { clear: both; }
+html, body { margin: 0; background: var(--paper); color: var(--ink2); font: 16px/1.55 var(--body); -webkit-font-smoothing: antialiased; }
+button, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--pick); outline-offset: 2px; }
+main { max-width: 1160px; margin: 0 auto; padding: 0 28px 190px; }
+header.top { padding: 14px 0 22px; border-bottom: 2px solid var(--ink); }
+.kick { font: 500 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--pick); }
+h1 { font: 600 52px/1.02 var(--disp); color: var(--ink); margin: 14px 0 16px; letter-spacing: -.02em; max-width: 18ch; text-wrap: balance; }
+header.top p { max-width: 68ch; margin: 0 0 10px; }
+.heard { margin: 6px 0 0; border: 1px solid var(--line); background: var(--card); border-radius: 6px; }
+.heard summary { padding: 8px 14px; cursor: pointer; font: 500 14px/1.2 var(--body); color: var(--ink2); } .heard:not([open]) { background: none; } .heard[open] summary { color: var(--ink); font-weight: 600; padding-bottom: 12px; }
+.heard ul { margin: 0; padding: 0 18px 16px 36px; max-width: 78ch; font-size: 15px; }
+.heard li { margin: 6px 0; } .heard li b { color: var(--ink); font-weight: 600; }
+.heard pre { margin: 0 16px 16px; padding: 14px 16px; background: var(--well); border-radius: 4px; font: 400 12.5px/1.55 var(--mono); color: var(--ink2); white-space: pre-wrap; overflow: auto; max-height: 460px; }
+.heard > p { margin: 0 16px 12px; max-width: 72ch; font-size: 15px; }
+.heard figure { margin: 0 16px 16px; } .heard img { display: block; max-width: 100%; border: 1px solid var(--line); border-radius: 4px; } .heard figcaption { font-size: 14px; margin-top: 6px; }
+.part { padding: 60px 0 0; }
+.part h2 { font: 600 40px/1.05 var(--disp); color: var(--ink); margin: 10px 0 6px; letter-spacing: -.015em; }
+.part p { max-width: 68ch; margin: 0; }
+section.q { padding: 40px 0 10px; border-bottom: 1px solid var(--line); }
+section.q > .n { font: 500 12px/1 var(--mono); color: var(--ink3); letter-spacing: .06em; }
+section.q h3 { font: 600 30px/1.1 var(--disp); color: var(--ink); margin: 8px 0 8px; letter-spacing: -.01em; text-wrap: balance; }
+section.q > p { max-width: 70ch; margin: 0 0 14px; }
+.rule { display: inline-block; margin: 0 0 14px; padding: 5px 9px; border-radius: 99px; background: var(--ink); color: var(--paper); font: 500 11.5px/1 var(--mono); letter-spacing: .04em; }
+.rule.full { background: var(--cost); color: var(--card); }
+.opts { display: grid; gap: 20px 14px; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.opt { position: relative; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 0; cursor: pointer; display: flex; flex-direction: column; transition: border-color .15s, transform .15s; }
+.opt:hover { border-color: var(--ink3); transform: translateY(-2px); }
+.opt.on { border-color: var(--pick); box-shadow: 0 0 0 2px var(--pick); }
+.opt.on::after { content: attr(data-badge); position: absolute; bottom: calc(100% - 8px); right: 10px; background: var(--pick); color: var(--onpick); font: 500 10.5px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; padding: 5px 7px; border-radius: 3px; }
+.mock { height: 230px; overflow: hidden; border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; position: relative; background: var(--well); border-bottom: 1px solid var(--line); }
+.mock > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cap { padding: 14px 16px 16px; }
+.cap b { display: block; font: 600 20px/1.18 var(--disp); color: var(--ink); }
+.cap u { display: inline-block; text-decoration: none; margin-top: 7px; border: 1px solid var(--ink3); border-radius: 3px; color: var(--ink2); font: 500 10px/1 var(--mono); letter-spacing: .05em; text-transform: uppercase; padding: 4px 6px; }
+.cap span, .cap i, .cap em { display: block; margin-top: 8px; font-style: normal; font-size: 14.5px; line-height: 1.45; color: var(--ink2); }
+.cap strong { font-weight: 600; } .cap span strong { color: var(--gain); } .cap i strong, .cap small strong { color: var(--cost); } .cap em strong { color: var(--ink); }
+.cap small { display: block; margin-top: 8px; font-size: 14.5px; line-height: 1.45; color: var(--ink2); }
+.cap b .pick { all: unset; cursor: pointer; } .cap b .pick::before { content: ""; position: absolute; inset: 0; border-radius: inherit; } .opt:has(.pick:focus-visible) { outline: 2px solid var(--pick); outline-offset: 4px; }   /* the name is the button; its hit area is the whole card, and links and small buttons sit above it */
+.opt.out { border-style: dashed; } .opt.out .mock, .opt.out .cap { opacity: .5; } .opt.out .cap b { text-decoration: line-through; }
+.opts.decided .opt:not(.on):not(.own) { opacity: .6; }
+.less { position: relative; z-index: 1; align-self: flex-start; margin: 0 16px 14px; background: none; border: 1px solid var(--ink3); border-radius: 4px; color: var(--ink); font: 500 11px/1 var(--mono); padding: 7px 9px; cursor: pointer; }
+.opt.own { cursor: default; border-style: dashed; } .opt.own .cap b { color: var(--pick); } .opt.own .note { margin: 10px 0 0; } .opt.own .live { margin: 4px 0 0; } .opt.own textarea { min-height: 150px; font-size: 15px; }
+.collide { display: flex; gap: 10px; align-items: stretch; margin: 0 0 14px; max-width: 70ch; } .collide div { flex: 1; padding: 9px 12px; background: var(--card); border: 1px solid var(--ink3); border-radius: 4px; font-size: 14.5px; color: var(--ink); } .collide span { align-self: center; font: 500 11px/1 var(--mono); text-transform: uppercase; color: var(--cost); }
+.bar #looks { margin: 0; padding: 16px 0 0; } .run { float: right; width: 340px; margin: 14px 0 14px 36px; text-align: center; font: 500 11px/1.5 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink3); } .run b { display: block; margin-top: 6px; font-weight: 500; color: var(--pick); } .heard { clear: both; }
+@media (max-width: 760px) { .run { float: none; width: min(100%, 420px); margin: 14px auto 4px; } }
+.phase { display: block; width: 100%; height: auto; overflow: visible; } .phase g { fill: none; stroke: var(--ink3); stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; } .phase g.on { stroke: var(--pick); stroke-width: 1.5; } .phase circle.d { fill: var(--ink3); stroke: none; } .phase g.on circle.d { fill: var(--pick); } .phase text.q { stroke: none; fill: var(--ink3); font: 500 11px/1 var(--body); } .phase g.on text.q { fill: var(--pick); }
+.go { position: absolute; right: 8px; bottom: 8px; z-index: 1; background: var(--pick); color: var(--onpick); font: 500 13px/1 var(--body); padding: 10px 13px; border-radius: 3px; text-decoration: none; } .go:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.rule button { margin-left: 8px; background: none; border: 1px solid var(--paper); border-radius: 99px; color: var(--paper); font: inherit; padding: 2px 7px; cursor: pointer; }
+.warn { margin: 16px 0 0; max-width: 70ch; padding: 11px 14px; border: 2px solid var(--cost); border-radius: 4px; background: var(--card); color: var(--ink); font-size: 15px; }
+.warn > b { color: var(--cost); font: 500 12px/1 var(--mono); text-transform: uppercase; letter-spacing: .05em; display: block; margin-bottom: 5px; }
+.warn p { margin: 4px 0 0; } .warn.ptr { border-width: 1px; padding: 8px 12px; font-size: 14px; } .warn .note { margin: 10px 0 4px; } .warn .live { margin: 0; }
+section.q p.ask { margin: 22px 0 0; padding-left: 14px; border-left: 3px solid var(--pick); font: 500 19px/1.35 var(--disp); color: var(--ink); max-width: 40em; }
+.choices { display: flex; flex-wrap: wrap; gap: 8px; } .choices button, .starts button, .jump { background: none; border: 1px solid var(--ink3); border-radius: 4px; color: var(--ink); font: 500 14px/1.2 var(--body); padding: 9px 12px; cursor: pointer; text-align: left; } .choices button[aria-pressed="true"] { background: var(--pick); border-color: var(--pick); color: var(--onpick); }
+.starts { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; min-height: 38px; } .starts button { border-style: dashed; } .starts + div .note { margin-top: 8px; } .jump { margin: 8px 8px 0 0; }
+.tips { margin: 22px 0 14px; } .tips p { margin: 0 0 10px; font: 500 19px/1.35 var(--disp); color: var(--ink); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.memory { margin: 0 0 24px; max-width: 70ch; } .memory button { background: none; border: 1px solid var(--ink3); border-radius: 4px; color: var(--ink); font: 500 14px/1.2 var(--body); padding: 9px 12px; min-height: 44px; cursor: pointer; } .memory button[aria-pressed="true"] { background: var(--pick); border-color: var(--pick); color: var(--onpick); } .memory p { margin: 8px 0 0; font-size: 14.5px; }
+.stage { margin: 0 0 26px; border: 2px solid var(--ink); border-radius: 6px; background: var(--paper); overflow: hidden; } .stage .hd { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; background: var(--card); border-bottom: 1px solid var(--line); } .stage .hd b { font: 500 12px/1.3 var(--mono); color: var(--ink3); margin-right: 6px; } .stage .body { padding: 18px; }
+.cap .see { align-self: flex-start; margin-top: 4px; background: none; border: 1px solid var(--ink3); border-radius: 4px; color: var(--ink); font: 500 14px/1.2 var(--body); padding: 9px 12px; min-height: 40px; cursor: pointer; position: relative; z-index: 1; }
+.lean { margin: -8px 0 26px; max-width: 70ch; }
+.lean button { background: none; border: 1px dashed var(--ink3); border-radius: 4px; padding: 9px 12px; cursor: pointer; font: 500 12px/1 var(--mono); color: var(--ink); }
+.lean button:disabled { color: var(--ink3); cursor: default; }
+.lean > div { margin-top: 10px; padding: 12px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 4px; font-size: 15px; } .lean:has(.cmp) { max-width: none; }
+.cmp { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 0 0 12px; } .cmp div { padding: 12px 14px; background: var(--paper); border: 1px solid var(--line); border-radius: 4px; } .cmp div.you { border: 2px solid var(--pick); } .cmp small { display: block; font: 500 12px/1 var(--mono); color: var(--ink3); } .cmp b { display: block; margin: 6px 0 8px; font: 600 18px/1.2 var(--disp); color: var(--ink); } .cmp p, .lean > div > p { margin: 6px 0 0; } .cmp strong { font-weight: 600; color: var(--gain); } .cmp p + p strong { color: var(--cost); }
+.note { display: flex; gap: 8px; margin: 14px 0 24px; }
+.note textarea { flex: 1; min-height: 72px; resize: vertical; padding: 10px 12px; background: var(--card); border: 1px solid var(--ink3); border-radius: 4px; color: var(--ink); font: 400 17px/1.45 var(--body); }
+.note textarea::placeholder { color: var(--ink3); }
+.mic { flex: none; width: 56px; background: var(--card); border: 1px solid var(--ink3); border-radius: 4px; color: var(--ink2); font: 500 10px/1 var(--mono); text-transform: uppercase; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+.mic svg { width: 18px; height: 18px; } .mic.on { background: var(--pick); border-color: var(--pick); color: var(--onpick); }
+.live { margin: -18px 0 20px; min-height: 1.2em; font: italic 400 15px/1.3 var(--body); color: var(--ink3); }
+/* picture helpers */
+.m { position: absolute; inset: 0; padding: 14px; display: grid; place-content: center; font: 500 10px/1.3 var(--mono); color: var(--ink3); }
+.flow { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
+.flow span { border: 1px solid var(--ink3); border-radius: 3px; padding: 8px 9px; background: var(--card); color: var(--ink2); }
+.flow span.on { background: var(--pick); border-color: var(--pick); color: var(--onpick); }
+.flow span.ghost { border-style: dashed; background: none; color: var(--ink3); }
+.flow em { font-style: normal; color: var(--ink3); }
+.mini { display: flex; gap: 8px; }
+.mini div { width: 84px; height: 96px; background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 7px; display: flex; flex-direction: column; gap: 5px; }
+.mini div.on { border-color: var(--pick); box-shadow: 0 0 0 1.5px var(--pick); }
+.mini div::before { content: ""; height: 26px; background: var(--well); border-radius: 2px; }
+.mini b { height: 5px; width: 70%; background: var(--ink2); border-radius: 2px; }
+.mini s { height: 3px; background: var(--gain); border-radius: 2px; opacity: .8; } .mini s + s { background: var(--cost); width: 80%; }
+.mini q { quotes: none; margin-top: auto; font: 500 8px/1.1 var(--mono); text-transform: uppercase; color: var(--onpick); background: var(--pick); border-radius: 2px; padding: 3px 4px; align-self: flex-start; }
+.rows { width: 270px; display: grid; }
+.rows div { display: flex; justify-content: space-between; gap: 10px; padding: 6px 2px; border-bottom: 1px solid var(--line); color: var(--ink2); }
+.rows div b { font-weight: 500; color: var(--ink); } .rows div.bad b { color: var(--cost); } .rows div.ok b { color: var(--gain); }
+.ph { width: 150px; height: 206px; border: 2px solid var(--ink); border-radius: 14px; background: var(--card); display: flex; flex-direction: column; overflow: hidden; font: 400 9.5px/1.3 var(--pic); color: var(--ink2); }
+.ph .hd { padding: 5px 8px; border-bottom: 1px solid var(--line); font: 500 8.5px/1 var(--mono); text-transform: uppercase; letter-spacing: .05em; color: var(--pick); display: flex; justify-content: space-between; }
+.ph .bd { flex: 1; padding: 6px; display: flex; flex-direction: column; gap: 4px; justify-content: flex-start; overflow: hidden; }
+.ph .ft { padding: 5px 8px; border-top: 1px solid var(--line); font: 500 8px/1.2 var(--mono); color: var(--ink3); text-align: center; }
+.bub { max-width: 88%; padding: 4px 6px; border-radius: 7px; background: var(--well); color: var(--ink); align-self: flex-start; }
+.bub b { display: block; font: 500 7.5px/1.2 var(--mono); text-transform: uppercase; color: var(--ink3); }
+.bub.you { align-self: flex-end; background: var(--pick); color: var(--onpick); } .bub.you b { color: var(--onpick); opacity: .8; }
+.bub.aside { align-self: center; background: none; border: 1px dashed var(--ink3); font-style: italic; }
+.bub.card { align-self: stretch; max-width: none; background: none; border: 1px solid var(--line); }
+.two { display: flex; gap: 10px; align-items: center; }
+.win { width: 300px; height: 196px; border: 1.5px solid var(--ink); border-radius: 6px; background: var(--card); display: flex; flex-direction: column; overflow: hidden; font: 400 10px/1.3 var(--pic); color: var(--ink2); }
+.win .hd { padding: 5px 8px; border-bottom: 1px solid var(--line); font: 500 8.5px/1 var(--mono); text-transform: uppercase; letter-spacing: .05em; color: var(--ink3); }
+.win .bd { flex: 1; position: relative; padding: 8px; overflow: hidden; }
+.lst { display: grid; gap: 0; } .lst div { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-bottom: 1px solid var(--line); }
+.lst b { font-weight: 600; color: var(--ink); } .lst .bad b, .lst .bad span { color: var(--cost); } .lst .ok span { color: var(--gain); } .lst .dim { opacity: .45; } .lst .dim b { text-decoration: line-through; }
+.mock svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mock svg text { font: 500 11px var(--pic); fill: var(--ink2); } .mock svg text.f-ink { fill: var(--ink); } .mock svg text.f-ink3 { fill: var(--ink3); } .mock svg text.f-pick { fill: var(--pick); } .mock svg text.f-cost { fill: var(--cost); } .mock svg text.f-gain { fill: var(--gain); } .mock svg text.f-onpick { fill: var(--onpick); }
+.sheet { font: 400 9.5px/1.45 var(--mono); color: var(--ink2); white-space: pre-wrap; } .grid { width: 100%; border-collapse: collapse; font: 400 9px/1.25 var(--pic); color: var(--ink2); } .grid th { text-align: left; padding: 2px 4px 4px; font-weight: 600; color: var(--ink); border-bottom: 1.5px solid var(--ink); } .grid td { padding: 3px 4px; border-bottom: 1px solid var(--line); vertical-align: top; } .grid td:first-child { font: 500 8px var(--mono); text-transform: uppercase; color: var(--ink3); }
+.mock svg text.k { font: 500 9px var(--mono); fill: var(--ink3); text-transform: uppercase; letter-spacing: .05em; }
+.f-onpick { fill: var(--onpick); } .f-ink { fill: var(--ink); } .f-ink3 { fill: var(--ink3); } .f-card { fill: var(--card); } .f-well { fill: var(--well); } .f-pick { fill: var(--pick); } .f-cost { fill: var(--cost); } .f-gain { fill: var(--gain); } .f-none { fill: none; }
+.s-ink { stroke: var(--ink); } .s-ink3 { stroke: var(--ink3); } .s-line { stroke: var(--line); } .s-pick { stroke: var(--pick); } .s-cost { stroke: var(--cost); } .s-gain { stroke: var(--gain); } .dash { stroke-dasharray: 4 3; }
+#tray { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 2px solid var(--ink); z-index: 10; }
+#tray .in { max-width: 1160px; margin: 0 auto; padding: 10px 28px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+#tray .count { font: 600 22px/1 var(--disp); color: var(--ink); font-variant-numeric: tabular-nums; }
+#tray .stt { font-size: 14px; color: var(--ink2); flex: 1; min-width: 180px; }
+#tray button { background: var(--ink); border: 1px solid var(--ink); border-radius: 4px; color: var(--paper); font: 500 12px/1 var(--mono); padding: 10px 12px; cursor: pointer; }
+#looks { display: flex; gap: 4px; align-items: center; justify-content: flex-end; flex-wrap: wrap; margin: 0 0 22px; font: 500 11px/1 var(--mono); color: var(--ink3); }
+#looks button { background: none; color: var(--ink2); border: 1px solid var(--ink3); border-radius: 4px; font: 500 12px/1 var(--mono); padding: 8px 9px; cursor: pointer; } #looks button[aria-pressed="true"] { background: var(--pick); border-color: var(--pick); color: var(--onpick); } #looks .adopt { margin-left: 10px; border-style: dashed; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+@media (max-width: 640px) { .opts { grid-template-columns: 1fr; } h1 { font-size: 36px; } .part h2 { font-size: 30px; } section.q h3 { font-size: 25px; } main { padding: 0 16px 230px; } #tray .in { padding: 10px 16px; } }
+#back, #next, .missed, .review { display: none; } [tabindex="-1"]:focus { outline: none; }
+@media (max-width: 640px) {   /* a phone shows one page at a time: the top, then each question, then the close */
+  .away { display: none !important; } main { padding-bottom: 150px; } section.q { padding-top: 24px; border-bottom: 0; } .part { padding-top: 24px; } header.top { border-bottom: 0; }
+  #tray .in { gap: 8px 10px; } #tray .count { order: 2; flex: 1; text-align: center; font-size: 18px; } #tray .count::after { content: ' answered'; font: 400 13px/1 var(--body); color: var(--ink2); } #tray .stt { order: 5; flex: 0 0 100%; min-width: 0; font-size: 12.5px; line-height: 1.3; }
+  #tray button { min-height: 44px; min-width: 76px; } #tray #back { display: block; order: 1; background: none; color: var(--ink); border-color: var(--ink3); } #next { display: block; order: 3; } #copy { order: 4; } #back:disabled { visibility: hidden; }
+  #tray:not([data-at="last"]) #copy, #tray[data-at="last"] #next { display: none; } #tray[data-at="last"] #copy { max-width: 142px; line-height: 1.25; }
+  html { scroll-padding-bottom: 170px; } .choices button, .starts button, .jump, .less { min-height: 44px; } body:not([data-at="first"]) #looks .adopt { display: none; } body:not([data-at="first"]) #looks { margin-bottom: 0; } .review { display: block; margin: 0 0 16px; }
+  .missed { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 16px; color: var(--ink); } .missed button { min-width: 44px; min-height: 44px; background: none; border: 1px solid var(--ink3); border-radius: 4px; font: 500 14px/1 var(--mono); color: var(--ink); }
+}
+</style>
+</head>
+<body>
+<main><div id="looks"></div><header class="top" id="top"></header><div id="qs"></div></main>
+<div id="say" class="sr" role="status" aria-live="polite"></div>
+<div id="tray"><div class="in"><span class="count" id="count"></span><span class="stt" id="st" role="status" aria-live="polite">Click a path to pick it.</span><button type="button" id="back">Back</button><button type="button" id="next">Next</button><button type="button" id="copy">Copy my answers as text</button></div></div>
+<script type="module">
+// ---------- picture helpers: each returns the HTML for a path's picture ----------
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const flow = (...lines) => `<div class="m"><div>${lines.map((steps) => `<div class="flow">${steps.map((s, i) => { const [t, c = ''] = Array.isArray(s) ? s : [s]; return (i ? '<em>→</em>' : '') + `<span class="${c}">${esc(t)}</span>`; }).join('')}</div>`).join('')}</div></div>`;   // boxes and arrows; a step is 'text' or ['text', 'on' | 'ghost']
+const mini = (cards) => `<div class="m"><div class="mini">${cards.map((c) => `<div class="${c.on ? 'on' : ''}"><b></b><s></s><s></s>${c.q ? `<q>${esc(c.q)}</q>` : ''}</div>`).join('')}</div></div>`;   // small cards: {on, q: 'badge'}
+const rows = (list) => `<div class="m"><div class="rows">${list.map(([a, b, c = '']) => `<div class="${c}"><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}</div></div>`;   // a small table: [left, right, '' | 'ok' | 'bad']
+const bubs = (lines) => lines.map(([who, text, kind = '']) => `<div class="bub ${kind}">${who ? `<b>${esc(who)}</b>` : ''}${esc(text)}</div>`).join('');
+const phoneEl = (head, lines, foot = '') => `<div class="ph"><div class="hd"><span>${esc(head)}</span></div><div class="bd">${bubs(lines)}</div>${foot ? `<div class="ft">${esc(foot)}</div>` : ''}</div>`;
+const phone = (head, lines, foot = '') => `<div class="m">${phoneEl(head, lines, foot)}</div>`;   // a phone screen: lines are [speaker, text, '' | 'you' | 'aside' | 'card']
+const phones = (...screens) => `<div class="m"><div class="two">${screens.map((s) => phoneEl(...s)).join('')}</div></div>`;   // two phone screens side by side: before and after, or two steps
+const list = (items) => `<div class="lst">${items.map(([a, b, c = '']) => `<div class="${c}"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}</div>`;   // rows for inside win(): [name, state, '' | 'ok' | 'bad' | 'dim']
+const win = (title, inner) => `<div class="m"><div class="win"><div class="hd">${esc(title)}</div><div class="bd">${inner}</div></div></div>`;   // a desktop window; inner is RAW HTML, such as list() or bubs(): pass any other text through esc()
+const sheet = (title, lines) => win(title, `<div class="sheet">${lines.map(esc).join('\n')}</div>`);   // a page of a document or a file: title, then lines of text (about 9 lines of 44 characters fit)
+const grid = (title, cols, rows) => win(title, `<table class="grid"><tr>${cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr>${rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>`);   // a table with columns; the first column is the row label (about 6 rows fit)
+const svg = (inner) => `<svg viewBox="0 0 400 230" preserveAspectRatio="xMidYMid meet">${inner}</svg>`;   // a free drawing, 400 by 230; inner is RAW SVG, so pass any text read from the project through esc(). Fill with f-ink f-ink3 f-card f-well f-pick f-cost f-gain f-onpick f-none, stroke with s-ink s-ink3 s-line s-pick s-cost s-gain, add dash for a dashed line, and class k on a text for a small upper-case label
+const run = (href, label = 'Run it') => `<a class="go" href="${/^\s*(https:|[\w.\/#-]+$)/i.test(href) ? esc(href) : (console.warn(`decisions page: run() was given an address it will not open, "${href}"`), '#')}" target="_blank" rel="noopener">${esc(label)}</a>`;   // a link to a working try-out of this path: add it after the picture, mock: shot(...) + run(url). On claude.ai give the https address of the try-out page, published first; for local files give a path beside this page, such as tryout.html#half
+const shot = (src, alt = '') => `<img src="${esc(src)}" alt="${esc(alt)}">`;   // a screenshot: pass a data: URI, so the page stays one file
+
+// ---------- LOOKS: the dashboard's own theme first, then the three others from the try-out page ----------
+const LOOKS = [
+ {"id": "desk", "name": "Desk", "disp": "\"Libre Franklin\",Arial,sans-serif", "body": "\"Libre Franklin\",Arial,sans-serif", "light": {"paper": "#ffe3dc", "card": "#fff7f4", "well": "#f9d6cc", "ink": "#1a1817", "ink2": "#453935", "ink3": "#5c4d47", "line": "#e3bcb0", "pick": "#0c727c", "onpick": "#ffffff", "gain": "#0b6350", "cost": "#990f3d"}, "dark": {"paper": "#1c1512", "card": "#2b211d", "well": "#140e0c", "ink": "#f8ebe5", "ink2": "#d6c4bc", "ink3": "#b4a198", "line": "#4d3b33", "pick": "#6bced5", "onpick": "#06282b", "gain": "#8fd3b0", "cost": "#ff9ab3"}},
+ {"id": "journal", "name": "Journal", "disp": "\"Source Serif 4\",Georgia,serif", "body": "\"Source Sans 3\",\"Segoe UI\",sans-serif", "light": {"paper": "#ffffff", "card": "#ffffff", "well": "#f0f0ec", "ink": "#111111", "ink2": "#3a3a38", "ink3": "#5c5c57", "line": "#d8d8d2", "pick": "#1d3fbf", "onpick": "#ffffff", "gain": "#1d6b45", "cost": "#a32a12"}, "dark": {"paper": "#141414", "card": "#1b1b1b", "well": "#0d0d0d", "ink": "#f1f0ec", "ink2": "#c2c0ba", "ink3": "#96948d", "line": "#35342f", "pick": "#a9baff", "onpick": "#0d1640", "gain": "#8ccfa8", "cost": "#f2a08c"}, "css": ".opt,.heard,.note textarea,.mic{border-radius:0}h1,.part h2,section.q h3{letter-spacing:-.015em}"},
+ {"id": "kiosk", "name": "Kiosk", "disp": "\"Schibsted Grotesk\",Arial,sans-serif", "body": "\"Schibsted Grotesk\",Arial,sans-serif", "light": {"paper": "#ffffff", "card": "#ffffff", "well": "#ffe4ea", "ink": "#0a0a0a", "ink2": "#2b2b2b", "ink3": "#524b4e", "line": "#0a0a0a", "pick": "#007a4e", "onpick": "#ffffff", "gain": "#00704a", "cost": "#b3123f"}, "dark": {"paper": "#04140d", "card": "#0a2018", "well": "#0f2c21", "ink": "#f4fff9", "ink2": "#c9ded4", "ink3": "#9ab6a9", "line": "#2c5443", "pick": "#ffd6e0", "onpick": "#3a0a18", "gain": "#3fdc9f", "cost": "#ff9fb5"}, "css": "h1,.part h2{font-weight:900;letter-spacing:-.035em}section.q h3,.cap b{font-weight:800;letter-spacing:-.02em}.opt,.heard,.note textarea,.mic,.win,#looks button,.rule{border-radius:0}.opt{border-width:2px}.opt.on{background:var(--well);box-shadow:0 0 0 4px var(--pick)}section.q{border-bottom-width:3px}"},
+ {"id": "wire", "name": "Wire", "disp": "\"Courier Prime\",\"Courier New\",monospace", "body": "\"Courier Prime\",\"Courier New\",monospace", "light": {"paper": "#fbfcf7", "card": "#fbfcf7", "well": "#dcefe0", "ink": "#1b1d1a", "ink2": "#3b403a", "ink3": "#525951", "line": "#a9bfae", "pick": "#b81414", "onpick": "#ffffff", "gain": "#1f6b3a", "cost": "#b81414"}, "dark": {"paper": "#0e1511", "card": "#121b16", "well": "#17251d", "ink": "#d6e8d9", "ink2": "#aac3b0", "ink3": "#87a48f", "line": "#2f4537", "pick": "#ff8b7c", "onpick": "#2a0703", "gain": "#7fd39a", "cost": "#ffa396"}, "css": "body{background:repeating-linear-gradient(var(--paper) 0 72px,var(--well) 72px 144px)}h1,.part h2,section.q h3,.cap b{text-transform:uppercase;letter-spacing:0;font-weight:700}h1{font-size:46px}.opt,.heard,.note textarea,.mic,.win,.ph,#looks button,.rule{border-radius:0}.opt{border-style:dashed;border-color:var(--ink3)}.opt.on{border-style:solid}.opt.on::after{transform:rotate(-5deg);font-size:12px}section.q{border-bottom:2px dashed var(--ink3)}"}
+];
+
+// ---------- PAGE ----------
+const TRY = 'tryout.html';
+const go = (id) => `<a href="${TRY}#${id}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="position:absolute;right:8px;bottom:8px;z-index:1;background:var(--ink);color:var(--paper);font:600 13px/1 var(--pic);padding:9px 12px;border-radius:4px;text-decoration:none">Try it</a>`;
+const tx = (x, y, t, c = '', s = '') => `<text x="${x}" y="${y}" class="${c}" style="${s}">${esc(t)}</text>`;
+const bx = (x, y, w, h, c = 'f-card s-line') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" class="${c}"/>`;
+const up = (x, y, c = 'f-ink3') => `<path d="M${x} ${y + 8}l5 -8l5 8z" class="${c}"/>`, dn = (x, y, c = 'f-ink3') => `<path d="M${x} ${y}l5 8l5 -8z" class="${c}"/>`;
+const chip = (t, on) => `<span style="display:inline-block;border:1px solid var(--ink3);border-radius:3px;padding:3px 7px;margin:0 4px 4px 0;${on ? 'background:var(--pick);color:var(--onpick);border-color:var(--pick)' : ''}">${esc(t)}</span>`;
+const voted = (title, sub, dir, after) => win(sub, `<div style="display:flex;gap:10px;justify-content:space-between"><b style="font:600 14px/1.25 var(--pic);color:var(--ink)">${esc(title)}</b><b style="flex:none;font-size:17px;line-height:1;color:var(--${dir > 0 ? 'gain' : 'cost'})">${dir > 0 ? '▲' : '▼'}</b></div><div style="border-top:1px solid var(--line);margin-top:10px;padding-top:9px;font-size:11px;line-height:1.45">${after}</div>`);
+
+const PAGE = {
+  mode: 'divergence',
+  key: 'showcase-news-divergence',
+  doc: 'answers/divergence-1',
+  title: 'What the news dashboard is for',
+  kick: 'Claude and Gemini news · page one of three',
+  heading: 'What is this dashboard for?',
+  intro: [
+    'This page decides what the dashboard is for, how far a vote reaches, and how you read it in the morning. Keep what interests you and leave the rest.',
+    'I expect three pages in all: this one, one that merges what pulls apart, and one that settles the design. Six questions asked so far. I can already name four places where your wishes collide. None of them are on this page; they wait for page two.',
+    'The pictures use real cards from your dashboard, read on 21 December at 15:20. Sentences written inside them, such as replies, rules and briefs, are stand-ins. The four looks at the top are the themes. I have no record of an earlier divergence page, so treat the format as untried and tell me what did not work.',
+  ],
+  folds: [
+    { title: 'What I took as given', open: true, items: [
+      ['Where it started, 21 December 12:57:', '"I usually find out about new Claude features and tips from Anthropic insiders indirectly via youtube." You asked for something "updated daily in the morning", with "cards to pull up and explore the news".'],
+      ['What you passed over:', 'Asked what a card should hold, you chose availability, steps, and asking Claude. You left "Why it matters to my work" unpicked.'],
+      ['On size, 13:11:', '"if it becomes too big, I can whittle it down and it learns what I\'m interested in."'],
+      ['On votes, 15:17:', '"I also want the not interesting bit to be an upvote/downvote piece to inform what gets presented to me." Up and down votes are therefore settled. How far a vote reaches is open, and is part two.'],
+    ] },
+    { title: 'What I checked', open: true, items: [
+      ['Your three minutes with it:', 'Between 13:47 and 13:50 you touched 12 of the 64 cards. You saved 5, marked 4 as not interesting and only opened 3. Eight of the nine votes were cast without opening the card.'],
+      ['What you left alone:', 'No vote was on a Gemini card. None of the five guides was opened or voted on.'],
+      ['What the votes did:', 'In the short brief on the try-out page, Google\'s Helium launch falls from 3rd to 13th. Lydia Hallie\'s Claude Code guide falls from 8th to 20th, and Lance Martin\'s from 12th to 32nd. You voted on none of the three. They share topics with cards you voted down.'],
+      ['Voting buttons elsewhere:', 'Mozilla followed 22,722 YouTube users in 2022. "Not interested" stopped 11 percent of unwanted recommendations and "dislike" 12 percent. Blocking a whole channel stopped 43 percent. Source: techcrunch.com, 20 September 2022.'],
+      ['News that ends:', 'The Economist\'s Espresso gives five short pieces a day and treats finishing as the point. Finite editions can also fail: Yahoo closed its News Digest in 2017. Sources: storybench.org and niemanlab.org.'],
+    ] },
+    { title: 'What I decided for you', open: true, lead: 'Overturn any of these in the box at the foot of the page.', items: [
+      ['Start wide:', 'Nobody has written down what this is for, so purpose comes before looks. Rests on your words "first principles".'],
+      ['Voting and keeping are two things:', 'Save now means both "keep this" and "more like this". An upvote will mean only the second, and keeping a card gets its own button. This is a guess.'],
+      ['Your first choices count:', 'The 5 saves become upvotes and the 4 "not interesting" become downvotes. The try-out page starts from them. Rests on your request for votes.'],
+      ['Nothing voted down is deleted:', 'It stays findable. Rests on how the dashboard works today.'],
+      ['Mornings stay:', 'Rests on your words "updated daily in the morning".'],
+      ['The theme has no question of its own:', 'Press a look at the top, and "Make it the project\'s look" when one is right. The same four themes run on the try-out page.'],
+    ] },
+  ],
+  sentence: { title: 'Finish the sentence: "This dashboard is for..."', lead: 'Write yours before the paths pull you toward my wording.', placeholder: 'This dashboard is for...' },
+  parts: [
+    { id: 'p1', kick: 'Part one', title: 'What it is for', lead: 'What should be different once you close it, and what it is made of.' },
+    { id: 'p2', kick: 'Part two', title: 'What a vote does', lead: 'You decided on up and down votes. These three ask how far a vote reaches, what it is about, and what it may never touch.' },
+    { id: 'p3', kick: 'Part three', title: 'How you read it', lead: 'Six layouts that run, each with a different idea of what a morning is.' },
+  ],
+  questions: [
+    { part: 'p1', id: 'purpose', pick: 'two', own: 2, title: 'What should have happened by the time you close it?',
+      lead: 'You have described the contents and never the result. I could argue for each of these from something you said, so I cannot call it for you. Pick a main one and a second.',
+      ask: 'Think of a tip from YouTube that changed what you did the next day. What was it, and what did you do with it?',
+      opts: [
+        { id: 'caught', name: 'You know nothing big passed you', say: 'an edition with an end, and permission to stop.', mock: win('Monday 21 December', list([['Google releases Gemini Helium', '18 Dec'], ['Connectors can bring their own skills', '18 Dec'], ['Dictate into any desktop app', '17 Dec'], ['Claude Sheets is out of beta', '17 Dec'], ['AI Studio publishes 10 apps for free', '15 Dec'], ["That's all. You can close this.", '3 min', 'ok']])) },
+        { id: 'try', name: 'You have one thing to try', say: 'one feature a day with its steps, and a place to say whether you kept it.', mock: phone('Try this today', [['', 'Dictate into any desktop app', 'card'], ['How', 'Turn on Quick write, hold Right Ctrl, speak.'], ['Did it stick?', 'Kept it.', 'you']], 'works on Windows') },
+        { id: 'can', name: 'You know what they can do right now', say: 'a standing table of what each one can do, kept current by the news.', mock: grid('What works, 21 December', ['', 'Claude', 'Gemini'], [['Dictate anywhere', 'Beta', 'not checked'], ['Spreadsheets', 'Out of beta', 'Helium in Sheets'], ['Free apps', 'not checked', 'Up to 10'], ['Long-run agent', 'not checked', 'Not in Sweden'], ['Saved logins', 'Not in Sweden', 'not checked']]) },
+        { id: 'hear', name: 'You heard it from the people who make it', say: 'signed guides and tips first, by name, in place of the YouTube detour.', mock: win('From the people who build it', list([['Lydia Hallie, Claude Code', '16 Dec'], ['Set up the session before you word the prompt', ''], ['Lance Martin, Anthropic', '8 Dec'], ['Old scaffolding can make agents worse', ''], ['Logan Kilpatrick, Google', '18 Dec'], ['Helium is out in AI Studio', '']])) },
+        { id: 'warn', name: 'Nothing you rely on breaks by surprise', say: 'dates ahead, limited to things you use. Two of these three got a downvote from you.', mock: win('Dates ahead', list([['Claude Science desktop app ends (Enterprise)', '8 Jan', 'bad'], ['Auto mode needs an update', '16 Feb', 'bad'], ['The API will require TLS 1.3', 'no date yet']])) },
+        { id: 'tell', name: 'You have something worth telling someone', say: 'one item a day, put in words for a colleague who does not follow this.', mock: sheet('For someone who does not follow this', ['You can now talk to any program', 'on your computer.', '', 'Hold a key, say what you mean, and', 'Claude types it tidied up, wherever', 'the cursor is.', '', 'Free accounts have it too.']) },
+      ] },
+    { part: 'p1', id: 'unit', pick: 'keep', own: 1, title: 'What is one thing on the page?',
+      lead: 'Everything you have seen so far is made of announcements, because that is what the companies publish. It is their unit, and yours may be another.',
+      ask: 'Which of the twelve cards you touched can you still remember, and what do you remember about it?',
+      opts: [
+        { id: 'ann', name: 'An announcement', tag: 'As it stands', say: 'one card per launch, faithful to what was published.', mock: win('Friday 18 December', list([['Connectors can now bring their own skills', 'Claude'], ['Send files to connected apps', 'Claude'], ['Claude can see images from MCP tools', 'Claude'], ['Workspace MCP handles Tasks and Chat', 'Gemini'], ['Google releases Gemini Helium', 'Gemini']])) },
+        { id: 'cap', name: 'A capability that keeps changing', say: 'one entry for connectors that grows, where there were three cards.', mock: win('Connectors in Claude', list([['Can bring their own skills', 'new 18 Dec', 'ok'], ['Can send and save your files', 'new 18 Dec', 'ok'], ['Can return images, for builders', 'new 18 Dec', 'ok'], ['Skills on by default for Team plans', 'from 21 Jan'], ['Asks before the first file to each app', 'as before']])) },
+        { id: 'q', name: 'A question you follow', say: 'you ask once, and the news answers when it can.', mock: phone('Following', [['You', 'Can Claude sign in to sites for me here?', 'you'], ['18 Dec', 'Not in Sweden. US only so far.'], ['', 'You hear when that changes.', 'aside']], '3 open questions') },
+        { id: 'rec', name: 'A recipe', say: 'what you need, what to do, and whether it worked.', mock: sheet('Recipe: dictate anywhere', ['You need   Claude Desktop, free or paid', '', '1  Settings > Desktop app', '2  Quick write: Dictate anywhere, on', '3  Hold Right Ctrl and speak', '', 'Worked?    [ ] keep   [ ] drop']) },
+        { id: 'per', name: 'A person', say: 'you follow people, and see what each of them wrote or shipped.', mock: win('People', list([['Lydia Hallie', 'guide, 16 Dec', 'ok'], ['Lance Martin', 'guide, 8 Dec', 'ok'], ['Mohamed Hegazy', 'guide, 8 Dec', 'ok'], ['Logan Kilpatrick', 'post on X, 18 Dec', 'ok'], ['Boris Cherny', 'nothing collected'], ['Josh Woodward', 'nothing collected']])) },
+        { id: 'wk', name: 'A week in one piece', say: 'a short written piece that says what the launches add up to.', mock: sheet('Week 51', ['Both companies opened their', 'connectors this week.', '', 'Claude lets them carry skills and', 'files. Google gave outside agents', 'tools for Tasks and Chat, and a way', 'to take the permission back.']) },
+      ] },
+    { part: 'p2', id: 'reach', pick: 'points', own: 1, title: 'What is a vote allowed to do?',
+      lead: 'You want votes to inform what you are shown. These are six different strengths of "inform", and they can be mixed. Spread ten points by how much of each you want.',
+      ask: 'If it had you wrong for a whole week, how would you notice?',
+      opts: [
+        { id: 'order', name: 'Move cards up and down', say: 'everything stays on the page, and the order is yours.', mock: svg(tx(20, 26, 'No votes', 'k') + tx(255, 26, 'Your nine votes', 'k') + [['3', 'Gemini Helium', 3, 'f-cost', 's-cost'], ['4', 'Workspace MCP', 1, 'f-gain', 's-gain'], ['5', 'Dictate anywhere', 2, 'f-gain', 's-gain'], ['8', "Hallie's guide", 4, 'f-cost', 's-cost']].map(([n, t, to, f, s], i) => { const y = 58 + i * 44, y2 = 58 + (to - 1) * 44, after = { 1: '1', 2: '2', 3: '13', 4: '20' }[to]; return tx(20, y, n, 'f-ink3') + tx(38, y, t, 'f-ink') + `<path d="M150 ${y - 4}C195 ${y - 4} 205 ${y2 - 4} 250 ${y2 - 4}" class="f-none ${s}" stroke-width="2"/>` + tx(258, y2, after, f, 'font-weight:700') + tx(280, y2, t, 'f-ink'); }).join('')) },
+        { id: 'line', name: 'Hold cards back below a line', tag: 'As it stands', say: 'a shorter page. What falls below the line waits in its own list.', mock: win('Held back, 4 cards', list([['Gemini CLI 0.74.0', 'coding, terminal', 'dim'], ['Antigravity CLI 1.6.1', 'coding, terminal', 'dim'], ['Claude Code sessions without keys', 'coding, security', 'dim'], ['PINs and API keys in a secure form', 'browser, security', 'dim'], ['Above the line', '56 to read', 'ok']])) },
+        { id: 'slots', name: 'Compete for seven places', say: 'the page never grows. Every upvote pushes something else out.', mock: win('Seven places this morning', list([['1  Workspace MCP handles Tasks and Chat', 'in', 'ok'], ['2  Dictate into any desktop app', 'in', 'ok'], ['3  Add "Sign in with Claude"', 'in', 'ok'], ['4  AI Studio publishes 10 apps', 'in', 'ok'], ['5 to 7  Whiteboards, Motion, widgets', 'in', 'ok'], ['13  Google releases Gemini Helium', 'out', 'bad'], ['20  Rethinking best practices', 'out', 'bad']])) },
+        { id: 'depth', name: 'Decide how much is written', say: 'upvoted topics get a longer card with more digging. Downvoted ones shrink to a line.', mock: svg(bx(20, 16, 360, 118) + up(354, 28, 'f-gain') + tx(34, 42, 'Connectors can bring their own skills', 'f-ink', 'font-size:15px;font-weight:700') + tx(34, 64, 'What changed, in full') + tx(34, 82, 'How to try it with a server of your own') + tx(34, 100, 'What it replaces') + tx(34, 118, 'What to watch next') + [['New TLS certificates for the API', 158], ['Smaller Claude Code changes', 182], ['Auto mode needs an update by 16 February', 206]].map(([t, y]) => tx(34, y, t, 'f-ink3') + dn(354, y - 8, 'f-cost') + `<path d="M20 ${y + 7}H380" class="s-line"/>`).join('')) },
+        { id: 'src', name: 'Turn sources up or down', say: 'your votes add up per source, so a whole feed can go quiet at once.', mock: win('Your votes so far, by source', list([['Claude changelog', '5 up, 3 down', 'ok'], ['Claude Platform release notes', '1 down', 'bad'], ['claude.dev, guides by staff', 'no votes'], ['Gemini app release notes', 'no votes'], ['The Keyword, Google', 'no votes'], ['TestingCatalog, secondhand', 'no votes']])) },
+        { id: 'rules', name: 'Write rules you can edit', say: 'votes become plain sentences. You strike out the ones that are wrong.', mock: sheet('What I think you want', ['+ connectors, skills, files', '+ things you can open: Sheets', '- certificates and update notices', '- lists of small Claude Code fixes', '? money features (one upvote)', '? Gemini (no votes at all)', '', 'Strike out what is wrong.']) },
+      ] },
+    { part: 'p2', id: 'about', pick: 'keep', own: 1, title: 'When you vote something down, what are you voting on?',
+      lead: 'Your downvote on "Claude\'s cloud browser can remember a site login" may have meant the topic, or that it does not work in Sweden. The dashboard assumed the topic. None of your nine votes carries a reason, so asking for one after the click is not working. Keep every kind of no you recognise.',
+      ask: 'That saved-login vote was changed several times before it ended as a no. What went back and forth?',
+      opts: [
+        { id: 'topic', name: 'The topic', tag: 'As it stands', say: 'less of everything on that subject.', mock: voted('New TLS certificates for the API, Console and claude.ai', 'Claude API, 18 December', -1, `Less of: <div style="margin-top:6px">${chip('security', true)}${chip('sdk')}${chip('Claude API')}</div>`) },
+        { id: 'here', name: 'I can\'t use it yet', say: 'it goes away now and comes back the day it works in Sweden.', mock: voted("Claude's cloud browser can remember a site login", 'Not in Sweden', -1, `${chip('Bring it back when it works here', true)}<div style="margin-top:5px">The topic keeps its place. Four Gemini cards are waiting for the same reason.</div>`) },
+        { id: 'level', name: 'The level', say: 'the same subject, written for someone who is not a full-time programmer, or for someone who is.', mock: svg(tx(24, 34, 'OpenTelemetry export is out of beta', 'f-ink', 'font-size:15px;font-weight:700') + dn(360, 25, 'f-cost') + `<path d="M40 120H360" class="s-ink3" stroke-width="2"/><circle cx="318" cy="120" r="9" class="f-cost"/><circle cx="150" cy="120" r="9" class="f-pick"/><path d="M304 120H166" class="s-pick" stroke-width="2"/><path d="M174 113l-11 7l11 7z" class="f-pick"/>` + tx(40, 148, 'Plain') + tx(306, 148, 'Technical') + tx(104, 98, 'write it here', 'f-pick') + tx(24, 196, 'Next time: "See what your agent did, step by step."')) },
+        { id: 'knew', name: 'I knew that already', say: 'it clears the card and teaches nothing about the topic.', mock: voted('Claude Sheets is out of beta', 'Claude app, 17 December', -1, `${chip('Knew it', true)}<div style="margin-top:5px">Spreadsheets stay as interesting as before. News you tend to know already comes later, or shorter.</div>`) },
+        { id: 'small', name: 'Too small to bother me with', say: 'small changes are gathered and shown once a week.', mock: voted('Smaller Claude Code changes, 14 to 18 December', 'Claude Code, 19 December', -1, `${chip('Too small', true)}<div style="margin-top:5px">Minor releases wait for one Friday line: Claude Code, Antigravity CLI, Gemini CLI.</div>`) },
+        { id: 'asks', name: 'It works it out, and asks once', say: 'plain votes, and one question from it when a pattern could mean two things.', mock: phone('One question', [['It asks', 'Two of your four downvotes were update notices. All of them, or those two?'], ['You', 'Those two. I want the ones that touch what I use.', 'you']], 'at most one a week') },
+        { id: 'pair', name: 'This one or that one', say: 'no downvotes at all. Now and then you choose between two cards.', mock: svg(tx(20, 26, 'Which would you rather have read?', 'k') + bx(20, 42, 168, 150, 'f-card s-pick') + bx(212, 42, 168, 150) + tx(34, 72, 'Google releases', 'f-ink', 'font-size:14px;font-weight:700') + tx(34, 90, 'Gemini Helium', 'f-ink', 'font-size:14px;font-weight:700') + tx(34, 116, 'A fast, cheap model') + tx(226, 72, 'Dictate into any', 'f-ink', 'font-size:14px;font-weight:700') + tx(226, 90, 'desktop app', 'f-ink', 'font-size:14px;font-weight:700') + tx(226, 116, 'Hold a key and speak') + bx(34, 150, 74, 26, 'f-pick') + tx(47, 167, 'This one', 'f-onpick') + bx(226, 150, 74, 26, 'f-none s-ink3') + tx(239, 167, 'This one')) },
+      ] },
+    { part: 'p2', id: 'protect', pick: 'rank', own: 1, title: 'What should reach you even when your votes say no?',
+      lead: 'Your four downvotes landed on small or technical notices. They also pushed down Helium and two signed Claude Code guides, the kind of insider tip you first asked for. Put these in the order you would protect them, and leave out what needs no protection.',
+      ask: 'What have you come across by accident that you would never have upvoted beforehand?',
+      opts: [
+        { id: 'big', name: 'The biggest launches', tag: 'As it stands', say: 'a new model or a major release always shows.', mock: win('Shown whatever your votes say', list([['Google releases Gemini Helium', 'big launch', 'ok'], ['Gemini Live Duplex 1', 'model'], ['Gemini Decision 2', 'model'], ['Nano Banana 3', 'model']])) },
+        { id: 'ppl', name: 'Anything signed by someone who builds it', say: 'guides and tips from named staff get through on their name.', mock: win('Signed, so it stays', list([['Rethinking Claude Code best practices', 'back from 20th', 'ok'], ['by Lydia Hallie, Anthropic', ''], ['Unhobbling agent harnesses', 'back from 32nd', 'ok'], ['by Lance Martin, Anthropic', '']])) },
+        { id: 'wild', name: 'One wildcard a day', say: 'one card chosen because it does not fit you, and labelled so.', mock: phone('Not your usual', [['', 'Six patterns for agents that improve themselves', 'card'], ['Why it is here', 'You skip guides. This one is short.'], ['', 'one a day, always marked', 'aside']]) },
+        { id: 'fade', name: 'Topics you turned down long ago', say: 'old votes fade, so a no from December is worth half in February.', mock: svg(`<path d="M44 190H372M44 190V34" class="s-ink3 f-none"/><path d="M44 52C120 60 160 118 208 121S330 158 372 163" class="s-pick f-none" stroke-width="3"/><path d="M208 121V190" class="s-pick dash"/>` + tx(52, 48, 'A downvote today', 'f-ink') + tx(216, 114, 'half as strong', 'f-pick') + tx(44, 208, '21 Dec', 'k') + tx(186, 208, '7 weeks', 'k') + tx(326, 208, '14 weeks', 'k')) },
+        { id: 'sun', name: 'A Sunday look at what was left out', say: 'once a week you see the titles that were held back, and rescue any.', mock: win('Left out this week', list([['PINs and API keys go in a secure form', 'bring back?'], ['Claude Code sessions without the keys', 'bring back?'], ['Gemini CLI 0.74.0', 'bring back?'], ['Antigravity CLI 1.6.1', 'bring back?'], ['Four titles, half a minute', 'Sunday', 'ok']])) },
+        { id: 'none', name: 'Nothing. My votes decide', say: 'a page that is entirely yours, blind spots included.', mock: win('Your page', list([['Workspace MCP handles Tasks and Chat', 'yes', 'ok'], ['Dictate into any desktop app', 'yes', 'ok'], ['Add "Sign in with Claude"', 'yes', 'ok'], ['Google releases Gemini Helium', 'not shown', 'dim'], ['Rethinking best practices', 'not shown', 'dim'], ['Unhobbling agent harnesses', 'not shown', 'dim']])) },
+      ] },
+    { part: 'p3', id: 'layout', pick: 'two', own: 1, title: 'Which way of reading is yours?',
+      lead: 'These six run on the try-out page, with your cards and your nine votes in them. "Try it" on a picture opens that layout. Two minutes in each will tell you more than my drawings. Votes there stay there.',
+      ask: 'In which one did you stop testing and start reading?',
+      opts: [
+        { id: 'two', name: 'Two columns', tag: 'As it stands', say: 'everything, by day, with the companies side by side.', mock: svg(bx(20, 16, 172, 24, 'f-cost') + bx(208, 16, 172, 24, 'f-pick') + tx(30, 32, 'Claude', 'f-onpick') + tx(218, 32, 'Gemini', 'f-onpick') + [['Connectors bring skills', 20], ['Send files to apps', 20], ['Saved site logins', 20]].map(([t, x], i) => bx(x, 50 + i * 56, 172, 48) + tx(x + 10, 70 + i * 56, t, 'f-ink') + up(172, 58 + i * 56) + dn(172, 76 + i * 56)).join('') + [['Workspace MCP', 208], ['Gemini Helium', 208]].map(([t, x], i) => bx(x, 50 + i * 56, 172, 48) + tx(x + 10, 70 + i * 56, t, 'f-ink') + up(360, 58 + i * 56) + dn(360, 76 + i * 56)).join('')) + go('two') },
+        { id: 'brief', name: 'Short brief', say: 'seven things and a full stop. What was left out is one press away.', mock: svg(tx(60, 52, 'Seven things, then stop.', 'f-ink', 'font-size:24px;font-weight:700') + [['Workspace MCP handles Tasks and Chat', 84, 15], ['Dictate into any desktop app', 112, 13], ['Add "Sign in with Claude"', 136, 13], ['and four more', 160, 12]].map(([t, y, s]) => `<path d="M60 ${y - 18}H340" class="s-line"/>` + tx(60, y, t, 'f-ink', `font-size:${s}px`)).join('') + `<path d="M60 176H300" class="s-ink" stroke-width="3"/>` + tx(60, 198, "That's the morning.", 'f-ink', 'font-weight:700')) + go('brief') },
+        { id: 'deck', name: 'One at a time', say: 'twelve cards, one decision each. Voting is the reading.', mock: svg([...Array(12)].map((_, i) => bx(60 + i * 24, 16, 20, 5, i < 3 ? 'f-gain' : i === 3 ? 'f-ink' : 'f-ink3')).join('') + bx(60, 32, 284, 126) + tx(78, 68, 'Dictate into any', 'f-ink', 'font-size:20px;font-weight:700') + tx(78, 92, 'desktop app', 'f-ink', 'font-size:20px;font-weight:700') + tx(78, 122, 'Hold a key, speak, and Claude types.') + bx(60, 168, 88, 32, 'f-cost') + bx(158, 168, 60, 32, 'f-none s-ink3') + tx(92, 188, 'Less', 'f-onpick') + tx(176, 188, 'Skip') + bx(228, 168, 78, 32, 'f-gain') + tx(252, 188, 'More', 'f-onpick')) + go('deck') },
+        { id: 'front', name: 'Front page', say: 'size tells you what matters, and your votes set the size.', mock: svg(`<path d="M20 20H224M240 20H380M240 104H380" class="s-ink" stroke-width="3"/>` + tx(20, 56, 'Workspace', 'f-ink', 'font-size:30px;font-weight:700') + tx(20, 88, 'opens up', 'f-ink', 'font-size:30px;font-weight:700') + tx(20, 114, 'Agents get tools for Tasks and Chat') + tx(240, 46, 'Dictate into', 'f-ink', 'font-size:16px;font-weight:700') + tx(240, 66, 'any app', 'f-ink', 'font-size:16px;font-weight:700') + tx(240, 128, 'Sign in with', 'f-ink', 'font-size:16px;font-weight:700') + tx(240, 148, 'Claude', 'f-ink', 'font-size:16px;font-weight:700') + `<path d="M20 172H290" class="s-ink3"/>` + tx(20, 190, 'AI Studio: 10 free apps') + tx(160, 190, 'Whiteboards') + tx(20, 210, 'Claude Motion')) + go('front') },
+        { id: 'map', name: 'Standing pages', say: 'one page per product that the news updates. You can vote on a whole product.', mock: svg([['Claude app', 20, 20, 'f-cost', [1, 1, 1, 8, 6, 0], 20], ['Claude API', 208, 20, 'f-cost', [1, 0, 3, 1, 3, 0], 10], ['Gemini API', 20, 122, 'f-pick', [0, 3, 2, 0, 2, 0], 8], ['Workspace', 208, 122, 'f-pick', [0, 0, 1, 2, 3, 0], 6]].map(([t, x, y, c, b, n]) => bx(x, y, 172, 92) + bx(x, y, 172, 24, c) + tx(x + 9, y + 16, t, 'f-onpick') + b.map((h, i) => bx(x + 10 + i * 15, y + 62 - h * 4, 12, h * 4 + 1, c)).join('') + tx(x + 10, y + 82, `${n} changes`)).join('')) + go('map') },
+        { id: 'ledger', name: 'Ledger', say: 'all 64 as one sortable list, fast to scan and fast to vote down.', mock: svg(tx(56, 26, 'Date', 'k') + tx(104, 26, 'Headline', 'k') + tx(318, 26, 'Type', 'k') + `<path d="M20 34H380" class="s-ink" stroke-width="2"/>` + [['19 Dec', 'Smaller Claude Code changes', 'Release', -1], ['18 Dec', 'Connectors bring skills', 'Feature', 1], ['18 Dec', 'Workspace MCP', 'Feature', 0], ['18 Dec', 'Send files to apps', 'Feature', 1], ['18 Dec', 'Gemini Helium', 'Model', 0], ['18 Dec', 'New TLS certificates', 'Change', -1], ['17 Dec', 'Dictate anywhere', 'Feature', 0]].map(([d, t, k, v], i) => { const y = 54 + i * 24; return up(20, y - 9, v > 0 ? 'f-gain' : 'f-ink3') + dn(34, y - 8, v < 0 ? 'f-cost' : 'f-ink3') + tx(56, y, d) + tx(104, y, t, 'f-ink') + (i < 6 ? tx(318, y, k) : '') + `<path d="M20 ${y + 7}H380" class="s-line"/>`; }).join('')) + go('ledger') },
+      ] },
+  ],
+  clashes: [],
+  closing: { title: 'What did I get wrong?', lead: 'Overturn anything I decided for you, correct a premise, or add what these questions missed. If the format of this page got in your way, say that too.' },
+};
+
+// ================= ENGINE: do not edit below this line =================
+const Q = PAGE.questions;
+const split = (k) => { for (const s of Q) if (String(k).startsWith(s.id + '.')) { const o = s.opts.find((x) => x.id === String(k).slice(s.id.length + 1)); if (o) return [s, o]; } return null; };   // 'question.path' to [question, path]
+const CL = (PAGE.clashes ?? []).filter((c) => { const bad = [c[0], c[1]].filter((k) => !split(k)); for (const k of bad) console.warn(`decisions page: a clash names an unknown path "${k}" and was left out`); return !bad.length; });
+Q.forEach((s, i) => { if (Q.findIndex((x) => x.id === s.id) !== i) console.warn(`decisions page: two questions share the id "${s.id}"`); });
+const PICKER = LOOKS.length > 1 && (PAGE.mode ?? 'emergence') === 'divergence';   // the look picker belongs to divergence pages; other pages wear the first look
+const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+const KEY = 'decisions.' + PAGE.key, DOC = PAGE.doc;
+const cid = (c) => `clash:${c[0]}+${c[1]}`;
+const MODE = PAGE.mode ?? 'emergence';   // 'divergence' | 'emergence' | 'convergence'
+const toolOf = (s) => s.pick ?? (s.max === 2 ? 'two' : s.max > 2 ? 'keep' : MODE === 'divergence' ? 'keep' : 'one');   // 'one' | 'two' | 'rank' | 'keep' | 'points' | 'then'
+const capOf = (s) => ({ one: 1, two: 2, then: 2 }[toolOf(s)] ?? s.opts.length);
+const ORDERED = ['two', 'rank', 'then'], BUDGET = 10;
+const TOOLS = { divergence: ['one', 'two', 'rank', 'keep', 'points', 'then'], emergence: ['one', 'keep'], convergence: ['one', 'keep', 'then'] };   // the picking tools each mode offers
+const ownIds = (s) => Array.from({ length: s.own ?? 0 }, (_, k) => `${s.id}.own${k + 1}`);
+const IDS = [...(PAGE.sentence ? ['sentence'] : []), ...Q.flatMap((s) => [s.id, ...ownIds(s)]), ...CL.map(cid), 'else'];
+const blank = () => ({ v: 3, mode: MODE, picks: {}, cuts: {}, points: {}, notes: {}, revealed: {}, tips: {}, did: {}, first: {}, memory: !!PAGE.memory, look: LOOKS[0].id, adopt: null, updatedAt: 0 });
+let state = blank();
+for (const s of Q) if (!(TOOLS[MODE] ?? []).includes(toolOf(s))) console.warn(`decisions page: question "${s.id}" uses the picking tool "${toolOf(s)}", which ${MODE} pages do not offer`);
+for (const s of Q) {
+  if (s.collide && !s.ask) s.ask = 'Whichever way this goes, what must survive?';   // a collision always asks for something
+  if (s.lean && typeof s.lean === 'object') for (const id of [].concat(s.lean.pick ?? [])) if (!s.opts.some((o) => o.id === id)) console.warn(`decisions page: the lean on question "${s.id}" names an unknown path "${id}"`);
+  if (s.lean && typeof s.lean === 'object') for (const o of s.opts) if (!o.holds || !o.sinks) console.warn(`decisions page: path "${o.id}" of question "${s.id}" lacks holds or sinks, so the comparison has a gap`);
+}
+if ((PAGE.intro?.[0] ?? '').trim().split(/\s+/).length > 40) console.warn('decisions page: the first intro entry is over forty words');
+function checkLooks() {   // small text is set in these pairs, so each needs 4.5 to 1
+  const lum = (h) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  for (const L of LOOKS) for (const side of ['light', 'dark']) { const p = L[side]; for (const [a, b] of [['ink3', 'paper'], ['ink3', 'card'], ['ink3', 'well'], ['pick', 'paper'], ['pick', 'card'], ['onpick', 'pick'], ['gain', 'card'], ['cost', 'card'], ['cost', 'paper']]) { const [x, y] = [lum(p[a]), lum(p[b])].sort((m, n) => n - m), c = (x + 0.05) / (y + 0.05); if (c < 4.5) console.warn(`decisions page: look "${L.id}", ${side}: ${a} on ${b} has a contrast of ${c.toFixed(2)}, under 4.5`); } }
+}
+checkLooks();
+let db = null, handle = null, base = null, reaching = null, timer = 0, dict = null, target = null, listening = false;
+const fields = {}, leans = {}, warns = {}, secs = {}, openings = {}, stages = {}, tipsOf = {};
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const RULES = { one: 'Pick one', two: 'Pick a main one, then a second', rank: 'Rank them: click in order, best first', keep: 'Keep any number and cut what you are sure about. Unmarked is parked', points: `Spread ${BUDGET} points: each click gives one`, then: 'Pick what comes first, then what comes next' };
+const ruleText = (s) => (toolOf(s) === 'points' ? `${RULES.points}. ${BUDGET - spent(s)} left` : RULES[toolOf(s)]);
+const pts = (s) => state.points[s.id] ?? {}, spent = (s) => Object.values(pts(s)).reduce((a, b) => a + b, 0);
+const badge = (s, oid) => { const t = toolOf(s), i = (state.picks[s.id] ?? []).indexOf(oid); return t === 'points' ? `${pts(s)[oid] ?? 0} of ${BUDGET}` : t === 'rank' ? String(i + 1) : t === 'then' ? ['First', 'Then'][i] : t === 'two' ? ['Main', 'Second'][i] : t === 'keep' ? 'Kept' : 'Picked'; };
+const ownText = (s) => ownIds(s).map((id) => (state.notes[id] ?? '').trim()).filter(Boolean);
+const picked = (sid, oid) => (state.picks[sid] ?? []).includes(oid) || (state.points[sid]?.[oid] ?? 0) > 0;
+const has = (k) => { const [s, o] = split(k); return picked(s.id, o.id); };
+const qOf = (k) => split(k)[0];
+const nameOf = (k) => { const [s, o] = split(k); return `"${o.name}" (question ${Q.indexOf(s) + 1})`; };
+const live = (c) => has(c[0]) && has(c[1]);
+const open = (c) => live(c) && !said(cid(c));
+const names = (s) => { const t = toolOf(s), nm = (id) => s.opts.find((o) => o.id === id).name, p = state.picks[s.id] ?? [];
+  const base = t === 'points' ? Object.entries(pts(s)).sort((a, b) => b[1] - a[1]).map(([id, n]) => `${nm(id)} (${n})`) : t === 'rank' ? p.map((id, i) => `${i + 1}. ${nm(id)}`) : t === 'then' ? p.map((id, i) => `${['first', 'then'][i]}: ${nm(id)}`) : t === 'two' ? p.map((id, i) => `${['main', 'second'][i]}: ${nm(id)}`) : p.map(nm);
+  return [...base, ...ownText(s).map((x) => `own: ${x}`)]; };
+const said = (id) => (state.notes[id] ?? '').trim();
+const chosen = (s) => Boolean(state.picks[s.id]?.length || spent(s));
+const answered = (s) => (chosen(s) || state.cuts[s.id]?.length || ownText(s).length || said(s.id)) && !CL.some((c) => open(c) && (qOf(c[0]) === s || qOf(c[1]) === s));
+const START = { none: 'None of these, because ', wrong: 'What you have wrong is ', take: 'I would take this if ', also: 'It also has to ', eye: 'What did it was ' };   // openings for a note. One that nobody finished is not a note
+const starts = (s) => (s.ask ? [] : chosen(s) ? (s.looks ? ['eye', 'also'] : ['take', 'also', 'wrong']) : s.looks ? [] : ['none', 'wrong']);
+const pickIds = (s) => (toolOf(s) === 'points' ? Object.keys(pts(s)) : [...(state.picks[s.id] ?? [])]);
+function compare(s, body) {   // the person's pick and Claude's, side by side, with the same two lines on each
+  const mine = pickIds(s), lean = [].concat(s.lean.pick ?? []), first = state.first[s.id] ?? [], g = el('div', 'cmp'), line = (label, text) => { const p = el('p'); p.append(el('strong', '', label + ': '), text); return p; };
+  for (const o of [...s.opts.filter((o) => mine.includes(o.id)), ...s.opts.filter((o) => lean.includes(o.id) && !mine.includes(o.id))]) {
+    const m = mine.includes(o.id), c = lean.includes(o.id), d = el('div', m ? 'you' : ''); d.append(el('small', '', m && c ? 'Your pick and Claude\'s' : m ? 'Your pick' : 'Claude\'s pick'), el('b', '', o.name));
+    if (o.holds) d.append(line('Holds it up', o.holds)); if (o.sinks) d.append(line('Could sink it', o.sinks)); g.append(d);
+  }
+  const moved = first.length && [...first].sort().join() !== [...mine].sort().join(), tail = [el('p', '', `${s.lean.odds} for ${lean.map((id) => `"${s.opts.find((o) => o.id === id)?.name}"`).join(' and ')}: ${s.lean.why} Where I may be wrong: ${s.lean.wrong}`)];
+  if (moved) tail.push(el('p', '', `Before you opened this you had picked ${first.map((id) => `"${s.opts.find((o) => o.id === id)?.name}"`).join(' and ')}.`));
+  body.replaceChildren(g, ...tail);
+}
+const unfinished = (t) => Object.values(START).some((x) => x.trim() === t.trim());
+
+const SEQ = PAGE.run ? [PAGE.run.page, PAGE.run.of] : (PAGE.kick ?? '').match(/page (\w+) of (\w+)/i)?.slice(1) ?? null;   // where this page sits in the run: PAGE.run, or read from the kick line
+function phase() {   // the whole run in one small drawing: open, explore, close, with this page's phase lit and named
+  const P = ['divergence', 'emergence', 'convergence'], W = ['Open', 'Explore', 'Close'], on = Math.max(0, P.indexOf(MODE));
+  const d = (a) => a.map(([x, y]) => `<circle class="d" cx="${x}" cy="${y}" r="1.8"/>`).join(''), ring = (x, y, r, a) => `<circle cx="${x}" cy="${y}" r="${r}"/>` + d(a.map(([u, v]) => [x + u, y + v]));
+  const G = [
+    '<path d="M130 6 18 36 130 66"/><path d="M50 27a14 14 0 0 1 0 18"/><text class="q" x="41" y="40">?</text><path d="M60 32 86 20M62 36h26M60 40l26 12"/>' + d([[97, 16], [112, 13], [104, 23], [120, 21], [95, 30], [109, 33], [121, 28], [100, 40], [114, 42], [94, 48], [108, 51], [121, 47], [102, 57], [117, 59]]),
+    '<path d="M130 6h220M130 66h220M130 6v60M350 6v60"/>' + ring(168, 22, 11, [[-4, -2], [3, -4], [4, 3], [-2, 5]]) + ring(206, 48, 13, [[-6, -3], [1, -7], [6, 0], [-1, 2], [-5, 6], [5, 6]]) + ring(266, 22, 12, [[-5, -3], [3, -5], [5, 3], [-2, 5], [0, 0]]) + ring(308, 48, 11, [[-4, -3], [4, -2], [-3, 4], [4, 4]]) + '<path d="M136 16c10-8 16 0 21 3M179 25c12 2 9 10 15 15M219 46c14-2 16-20 35-23M278 25c12 2 10 12 19 16M319 46c10 0 14-8 25-10M136 52c22 10 36 8 57 3M219 53c28 10 52 5 78 0"/>',
+    '<path d="M350 6 462 36 350 66"/><ellipse cx="386" cy="36" rx="6" ry="19"/><ellipse cx="406" cy="36" rx="5" ry="13"/><ellipse cx="424" cy="36" rx="4" ry="7"/><path d="M366 18 438 34M366 27l72 8M366 36h72M366 45l72-8M366 54l72-18"/><circle class="d" cx="444" cy="36" r="3"/>' + d([[360, 18], [360, 27], [360, 36], [360, 45], [360, 54]]),
+  ];
+  return `<svg class="phase" viewBox="17 4 446 64" role="img" aria-label="A run opens, explores and closes. This page is the ${W[on].toLowerCase()} phase: ${P[on]}.">` + G.map((g, i) => `<g class="${i === on ? 'on' : ''}">${g}</g>`).join('') + '</svg>' + `<b>${W[on]} · ${P[on]}</b>` + (SEQ ? `<span>Page ${SEQ[0]} of ${SEQ[1]}</span>` : '');
+}
+
+function applyLook() {
+  const L = LOOKS.find((l) => l.id === state.look) ?? LOOKS[0], r = document.documentElement, t = r.dataset.theme;
+  const dark = t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  for (const [k, v] of Object.entries(dark ? L.dark : L.light)) r.style.setProperty('--' + k, v);
+  r.style.setProperty('--disp', L.disp); r.style.colorScheme = dark ? 'dark' : 'light';
+  if (L.body) r.style.setProperty('--body', L.body); else r.style.removeProperty('--body');   // a look may set the body face too
+  r.dataset.look = L.id;
+  let x = document.getElementById('lookcss'); if (!x) { x = document.createElement('style'); x.id = 'lookcss'; document.head.append(x); }
+  x.textContent = L.css || '';   // and carry CSS of its own: this is how the outlier look departs from the others
+  document.querySelectorAll('#looks button[data-l]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.l === L.id)));
+  const ad = document.querySelector('#looks .adopt'); if (ad) { const on = state.adopt === L.id; ad.setAttribute('aria-pressed', String(on)); ad.textContent = on ? `${L.name} will become the project's look` : state.adopt ? `Make ${L.name} the project's look instead` : `Make ${L.name} the project's look`; }
+}
+new MutationObserver(applyLook).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyLook);
+
+function clean(raw) {
+  const out = blank();
+  if (!raw || typeof raw !== 'object') return out;
+  for (const s of Q) {
+    const p = raw.picks?.[s.id], list = (Array.isArray(p) ? p : []).filter((x) => s.opts.some((o) => o.id === x));
+    if (list.length && toolOf(s) !== 'points') out.picks[s.id] = [...new Set(list)].slice(0, capOf(s));
+    if (toolOf(s) === 'points') { const q = {}; let left = BUDGET; for (const o of s.opts) { const n = Math.min(left, Math.max(0, Math.floor(Number(raw.points?.[s.id]?.[o.id]) || 0))); if (n) { q[o.id] = n; left -= n; } } if (Object.keys(q).length) out.points[s.id] = q; }
+    if (toolOf(s) === 'keep') { const c = (Array.isArray(raw.cuts?.[s.id]) ? raw.cuts[s.id] : []).filter((x) => s.opts.some((o) => o.id === x) && !out.picks[s.id]?.includes(x)); if (c.length) out.cuts[s.id] = [...new Set(c)]; }
+    if (s.tips && Array.isArray(raw.tips?.[s.id])) { const t = s.tips.filter((x) => raw.tips[s.id].includes(x)); if (t.length) out.tips[s.id] = t; }
+    if (s.live && typeof raw.did?.[s.id] === 'string') out.did[s.id] = raw.did[s.id].slice(0, 8000);
+    if (s.lean && Number.isFinite(raw.revealed?.[s.id])) { out.revealed[s.id] = raw.revealed[s.id]; const f = (Array.isArray(raw.first?.[s.id]) ? raw.first[s.id] : []).filter((x) => s.opts.some((o) => o.id === x)); if (f.length) out.first[s.id] = f; }
+  }
+  for (const id of IDS) { const n = raw.notes?.[id]; if (typeof n === 'string' && n) out.notes[id] = n.slice(0, 20000); }
+  if (PICKER && LOOKS.some((l) => l.id === raw.look)) out.look = raw.look;
+  if (PICKER && LOOKS.some((l) => l.id === raw.adopt)) out.adopt = raw.adopt;
+  if (typeof raw.memory === 'boolean') out.memory = raw.memory;
+  out.updatedAt = Number.isFinite(raw.updatedAt) ? raw.updatedAt : 0;
+  return out;
+}
+function write(id, text) { if (text.trim() && !unfinished(text)) state.notes[id] = text; else delete state.notes[id]; changed(); }
+function begin(id, text) { const t = fields[id].t, cur = t.value.trimEnd(); t.value = !cur || unfinished(cur) ? text : cur + '\n' + text; write(id, t.value); if (listening) { target = id; drawMics(); } t.focus(); t.setSelectionRange(t.value.length, t.value.length); }   // puts an opening in the box and leaves the cursor after it
+function noteBox(id, ph, by) {
+  const wrap = el('div'), box = el('div', 'note'), t = el('textarea'), mic = el('button', 'mic'), live = el('div', 'live');
+  mic.innerHTML = MIC + '<span>Speak</span>';
+  t.id = 'note-' + id.replace(/[^a-z0-9]+/gi, '-'); t.placeholder = ph; if (by) t.setAttribute('aria-labelledby', by); else t.setAttribute('aria-label', ph); t.value = state.notes[id] ?? '';
+  mic.type = 'button'; mic.hidden = !dict; mic.setAttribute('aria-label', 'Dictate into this note');
+  t.addEventListener('input', () => write(id, t.value));
+  t.addEventListener('focus', () => { if (listening) { target = id; drawMics(); } });
+  mic.addEventListener('click', () => {
+    if (!dict) return;
+    if (listening && target === id) { dict.stop().catch(() => {}); return; }
+    target = id; if (listening) return drawMics();
+    dict.start().catch(() => { listening = false; drawMics(); $('st').textContent = 'The microphone was declined, so the notes take typing only.'; });
+  });
+  box.append(t, mic); wrap.append(box, live); fields[id] = { t, mic, live };
+  return wrap;
+}
+function drawMics() { for (const id of IDS) { const f = fields[id]; if (!f) continue; const on = listening && target === id; f.mic.hidden = !dict; f.mic.classList.toggle('on', on); f.mic.lastElementChild.textContent = on ? 'Stop' : 'Speak'; f.mic.setAttribute('aria-label', on ? 'Stop dictating' : 'Dictate into this note'); if (!on) f.live.textContent = ''; } }
+function openSection(numText, title, lead) { const sec = el('section', 'q'); sec.append(el('div', 'n', numText), el('h3', '', title), el('p', '', lead)); return sec; }
+function render() {
+  document.title = PAGE.title;
+  const top = $('top'), bar = document.querySelector('.bar') ?? el('div', 'bar'); if (!bar.isConnected) { const r = el('div', 'run'); r.innerHTML = phase(); $('looks').before(bar); bar.append($('looks'), r); }   // the very top: the look buttons, and the run beneath them on the right
+  const brief = PAGE.intro[0] ?? '', more = PAGE.intro.slice(1);   // the first entry is the top of the page; the rest waits in a fold
+  top.replaceChildren(el('div', 'kick', SEQ && !PAGE.run ? PAGE.kick.replace(/\s*[·|,:-]?\s*page \w+ of \w+/i, '') : PAGE.kick), el('h1', '', PAGE.heading), el('p', '', brief));
+  for (const f of [...(PAGE.folds ?? []), ...(more.length ? [{ title: 'About this page', paras: more }] : [])]) {
+    const d = el('details', 'heard'); d.append(el('summary', '', f.title));   // every fold starts closed
+    for (const t of f.paras ?? []) d.append(el('p', '', t));
+    if (f.lead) d.append(el('p', '', f.lead));
+    if (f.items) { const ul = el('ul'); for (const [b, t] of f.items) { const li = el('li'); li.append(el('b', '', b), ' ' + t); ul.append(li); } d.append(ul); }
+    if (f.img) { const fig = el('figure'), im = el('img'); im.src = f.img; im.alt = f.alt ?? ''; fig.append(im); if (f.caption) fig.append(el('figcaption', '', f.caption)); d.append(fig); }
+    if (f.pre) d.append(el('pre', '', f.pre));
+    top.append(d);
+  }
+  const root = $('qs'); root.replaceChildren();
+  let lastPart = null;
+  if (PAGE.sentence) { const sec = openSection('Before the questions', PAGE.sentence.title, PAGE.sentence.lead); sec.append(noteBox('sentence', PAGE.sentence.placeholder)); root.append(sec); }
+  Q.forEach((s, i) => {
+    if (s.part !== lastPart) { lastPart = s.part; const P = (PAGE.parts ?? []).find((p) => p.id === s.part); if (P) { const d = el('div', 'part'); d.append(el('div', 'kick', P.kick), el('h2', '', P.title), el('p', '', P.lead)); root.append(d); } }
+    const sec = openSection(`${String(i + 1).padStart(2, '0')} of ${Q.length}`, s.title, s.lead); sec.id = 'q-' + s.id; secs[s.id] = sec;
+    const rule = el('div', 'rule'), grid = el('div', 'opts'); rule.append(ruleText(s)); rule.dataset.q = s.id; rule.setAttribute('aria-live', 'polite');
+    if (toolOf(s) === 'points') { const z = el('button', '', 'Start again'); z.type = 'button'; z.addEventListener('click', () => { delete state.points[s.id]; rule.classList.remove('full'); changed(); }); rule.append(z); }
+    if (s.collide) { const c = el('div', 'collide'); c.append(el('div', '', s.collide[0]), el('span', '', 'against'), el('div', '', s.collide[1])); sec.append(c); }   // emergence: the two things that pull apart
+    let see = null;
+    if (s.live) {   // the designs run here, on the page. draw() gets an empty root of its own, the path on show, what was saved, and a way to save
+      const w = el('div', 'stage'), hd = el('div', 'hd'), body = el('div', 'body'), host = el('div'), tabs = el('div', 'choices'), root = host.attachShadow({ mode: 'open' });
+      see = (id, move) => { tabs.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === id))); root.innerHTML = `<style>${s.live.css ?? ''}</style><div></div>`; let was = null; try { was = JSON.parse(state.did[s.id] ?? 'null'); } catch {} s.live.draw(root.lastElementChild, id, was, (x) => { const t = JSON.stringify(x); if (t.length > 8000) return console.warn(`decisions page: what was done in question "${s.id}" is too long to save`); state.did[s.id] = t; changed(); }); if (move) w.scrollIntoView({ block: 'start' }); };
+      for (const o of s.opts) { const b = el('button', '', o.name); b.type = 'button'; b.dataset.k = o.id; b.addEventListener('click', () => see(o.id)); tabs.append(b); }
+      hd.append(el('b', '', s.live.title ?? 'Running here. Use it'), tabs); body.append(host); w.append(hd, body); sec.append(w); stages[s.id] = () => see(tabs.querySelector('[aria-pressed="true"]')?.dataset.k ?? s.opts[0].id); see(s.opts[0].id);
+    }
+    const way = el('div', 'ways');
+    const gone = (o) => o.del && !/^(nothing|none)\.?$/i.test(o.del.trim()), dels = s.opts.some(gone);   // the Deletes line shows only where some path of the question deletes something
+    for (const o of s.opts) {
+      const b = el('div', 'opt'); b.dataset.o = o.id;
+      const mock = el('div', 'mock'); mock.innerHTML = o.mock ?? '';
+      const cap = el('div', 'cap'); { const h = el('b'), k = el('button', 'pick', o.name); k.type = 'button'; h.append(k); cap.append(h); } if (o.tag) cap.append(el('u', '', o.tag));
+      const line = (tag, label, text) => { const n = el(tag); n.append(el('strong', '', label + ': '), text); return n; };
+      cap.append(line('span', 'Gives', o.say)); if (o.why) cap.append(line('span', 'Why', o.why)); if (o.against) cap.append(line('small', 'Against', o.against));   // against: convergence, the best case against a proposed design
+      if (o.cost) cap.append(line('i', 'Costs', o.cost)); if (dels) cap.append(line('em', 'Deletes', gone(o) ? o.del : 'nothing.'));
+      if (see) { const x = el('button', 'see', 'Run this one'); x.type = 'button'; x.setAttribute('aria-label', `Run this one: ${o.name}`); x.addEventListener('click', () => see(o.id, true)); cap.append(x); }
+      b.append(mock, cap);
+      if (toolOf(s) === 'points') { const less = el('button', 'less', 'Take one point back'); less.type = 'button'; less.hidden = true; less.addEventListener('click', (e) => { e.stopPropagation(); const q = state.points[s.id] ?? {}; if (!q[o.id]) return; if (--q[o.id] === 0) delete q[o.id]; if (!Object.keys(q).length) delete state.points[s.id]; rule.classList.remove('full'); changed(); }); b.append(less); }
+      if (toolOf(s) === 'keep') { const x = el('button', 'less drop', 'Cut this'); x.type = 'button'; x.addEventListener('click', () => { const c = new Set(state.cuts[s.id] ?? []); if (c.has(o.id)) c.delete(o.id); else { c.add(o.id); const p = (state.picks[s.id] ?? []).filter((y) => y !== o.id); if (p.length) state.picks[s.id] = p; else delete state.picks[s.id]; } if (c.size) state.cuts[s.id] = [...c]; else delete state.cuts[s.id]; changed(); }); b.append(x); }
+      b.addEventListener('click', (e) => {
+        if (e.target.closest('a, button:not(.pick), textarea, input, select')) return;   // a link or a control inside the card is not a pick
+        const tool = toolOf(s), cap = capOf(s); let cur = [...(state.picks[s.id] ?? [])];
+        if (tool === 'points') { if (spent(s) >= BUDGET) { rule.firstChild.textContent = 'All ten are spent. Take one back to move it'; rule.classList.add('full'); return; } (state.points[s.id] ??= {})[o.id] = (pts(s)[o.id] ?? 0) + 1; }
+        else if (cur.includes(o.id)) cur = cur.filter((x) => x !== o.id);
+        else if (cap === 1) cur = [o.id];
+        else if (cur.length >= cap) { rule.firstChild.textContent = `${ruleText(s)}. Unpick one to change.`; rule.classList.add('full'); return; }
+        else cur.push(o.id);
+        rule.classList.remove('full');
+        if (tool !== 'points') { if (cur.length) state.picks[s.id] = ORDERED.includes(tool) ? cur : s.opts.map((x) => x.id).filter((x) => cur.includes(x)); else delete state.picks[s.id]; }
+        if (state.cuts[s.id]) { state.cuts[s.id] = state.cuts[s.id].filter((x) => x !== o.id); if (!state.cuts[s.id].length) delete state.cuts[s.id]; }
+        if (listening) { target = s.id; drawMics(); } changed();
+      });
+      grid.append(b);
+    }
+    ownIds(s).forEach((id, k) => { const d = el('div', 'opt own'), cap = el('div', 'cap'); cap.append(el('b', '', `Your own path${s.own > 1 ? ' ' + (k + 1) : ''}`), noteBox(id, 'Say or type a path that is missing here. It gets drawn on the next page.')); d.append(cap); grid.append(d); });   // divergence: empty slots
+    way.append(rule, grid); sec.append(way);
+    const mine = CL.filter((c) => qOf(c[0]) === s || qOf(c[1]) === s);   // contradiction warnings; the note box sits under the later question
+    warns[s.id] = mine.map((c) => {
+      const w = el('div', 'warn'), later = Q.indexOf(qOf(c[0])) > Q.indexOf(qOf(c[1])) ? qOf(c[0]) : qOf(c[1]);
+      const far = later === s ? (qOf(c[0]) === s ? c[1] : c[0]) : null, jump = (to) => { const b = el('button', 'jump', `Go to question ${Q.indexOf(to) + 1}`); b.type = 'button'; b.addEventListener('click', () => goTo(to)); return b; };
+      w.hidden = true;
+      if (later === s) w.append(el('b', '', 'Two of your picks pull apart'), el('p', '', `${nameOf(c[0])} and ${nameOf(c[1])}. ${c[2]}`), el('p', '', 'Say how both can hold, or unpick one. Until then neither question counts as answered.'), noteBox(cid(c), 'How do these two fit together?'), jump(qOf(far)));
+      else { w.classList.add('ptr'); w.append(el('p', '', `A pick here pulls against ${nameOf(qOf(c[0]) === s ? c[1] : c[0])}. ${c[2]} Say how both hold under question ${Q.indexOf(later) + 1}, or unpick one.`), jump(later)); }
+      way.append(w); return [c, w];
+    });
+    const st = el('div', 'starts'), box = el('div'); openings[s.id] = st;
+    if (s.tips) { const w = el('div', 'tips'), row = el('div', 'choices'); for (const t of s.tips) { const b = el('button', '', t); b.type = 'button'; b.addEventListener('click', () => { const c = new Set(state.tips[s.id] ?? []); if (!c.delete(t)) c.add(t); if (c.size) state.tips[s.id] = s.tips.filter((x) => c.has(x)); else delete state.tips[s.id]; changed(); }); row.append(b); } w.append(el('p', '', 'What settled it? Tap any that are true.'), row); way.append(w); tipsOf[s.id] = w; }   // reasons to tap, shown after the pick
+    if (s.ask) { const ask = el('p', 'ask', s.ask); ask.id = 'ask-' + s.id; box.append(ask); }
+    box.append(st, noteBox(s.id, s.ask ? 'Say or type' : 'Say or type what is true here, or what none of these paths has.', s.ask ? 'ask-' + s.id : null)); way.append(box);   // the box is there with or without an open question: people qualify a pick or correct the page whatever it asked
+    if (s.lean) {
+      const w = el('div', 'lean'), btn = el('button'), body = el('div', '', typeof s.lean === 'string' ? s.lean : null); btn.type = 'button'; body.hidden = true;
+      btn.addEventListener('click', () => { if (!state.revealed[s.id]) { state.revealed[s.id] = Date.now(); if (chosen(s)) state.first[s.id] = pickIds(s); changed(); } });
+      w.append(btn, body); way.append(w); leans[s.id] = { btn, body };
+    }
+    root.append(sec);
+  });
+  const c = PAGE.closing ?? { title: 'What did this page leave out?', lead: '' }, sec = openSection('Open', c.title, c.lead);
+  missed = el('div', 'missed'); const rv = el('button', 'jump review', 'Read what I decided for you again'); rv.type = 'button'; rv.addEventListener('click', () => { fromEnd = true; turn(0); }); sec.append(missed, rv, noteBox('else', 'Anything that belongs on the record.')); root.append(sec);
+  { const w = el('div', 'memory'), b = el('button'); b.type = 'button'; b.addEventListener('click', () => { state.memory = !state.memory; changed(); }); w.append(b, el('p', '', PAGE.memory ? `Memory was on for this page. It set: ${[].concat(PAGE.memory).join(', ')}. It had no say in what the questions are about.` : 'With this on, what Claude remembers of you sets how long a page is, how many paths it shows and what kind of question it asks. It has no say in what the questions are about.')); sec.append(w); memo = b; }   // the switch for the pages that come after this one
+  const lk = $('looks'); lk.replaceChildren(); lk.hidden = !PICKER; lk.append('Look ');
+  for (const L of LOOKS) { const b = el('button', '', L.name); b.type = 'button'; b.dataset.l = L.id; b.addEventListener('click', () => { state.look = L.id; applyLook(); changed(); setTimeout(fit, 400); }); lk.append(b); }
+  const ad = el('button', 'adopt'); ad.type = 'button'; ad.addEventListener('click', () => { state.adopt = state.adopt === state.look ? null : state.look; changed(); }); lk.append(ad);   // asks Claude to make the look on screen the project's own
+  paint(); paginate();
+  setTimeout(fit, 1200); document.fonts?.ready.then(() => setTimeout(fit, 300));
+}
+let step = 0, steps = [], missed = null, memo = null, fromEnd = false;   // pages for phones. Every width carries them; only the narrow styles hide what is away
+function paginate() {
+  let held = []; steps = [[document.querySelector('.run'), $('top')]];   // the look buttons stay on every screen
+ 
+  for (const n of $('qs').children) { held.push(n); if (!n.classList.contains('part')) { steps.push(held); held = []; } }   // a part's heading goes with its first question
+  let at = 0; try { at = Number(localStorage.getItem(KEY + '.page')) || 0; } catch {} show(at);
+}
+function show(to) {
+  step = Math.max(0, Math.min(steps.length - 1, to)); steps.forEach((g, i) => g.forEach((n) => n.classList.toggle('away', i !== step)));
+  document.body.dataset.at = $('tray').dataset.at = step === 0 ? 'first' : step === steps.length - 1 ? 'last' : 'mid'; $('back').disabled = step === 0; if (step) fromEnd = false; $('next').textContent = step === 0 ? (fromEnd ? 'To the end' : 'Start') : 'Next';
+}
+function turn(to) {
+  if (listening) dict?.stop().catch(() => {});
+  show(to); try { localStorage.setItem(KEY + '.page', String(step)); } catch {}
+  scrollTo(0, 0); const h = steps[step].map((n) => n.querySelector('h1, h2, h3')).find(Boolean); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } fit();
+}
+$('back').addEventListener('click', () => turn(step - 1)); $('next').addEventListener('click', () => turn(fromEnd ? steps.length - 1 : step + 1));
+function goTo(s) { turn(steps.findIndex((g) => g.includes(secs[s.id]))); secs[s.id].scrollIntoView({ block: 'start' }); }
+const told = new Set();
+function fit() {   // overflowing pictures are reported in the console, once per picture and look; it runs after load, after the fonts arrive and after a look is switched
+  document.querySelectorAll('.mock').forEach((m) => { for (const n of [m, ...m.querySelectorAll('.bd, .win, .ph, .m')]) if (n.scrollHeight > n.clientHeight + 1 || n.scrollWidth > n.clientWidth + 1) { const msg = `decisions page: a picture overflows in question "${m.closest('section')?.id.slice(2)}", path "${m.parentElement.dataset.o}" (look ${state.look})`; if (!told.has(msg)) { told.add(msg); console.warn(msg); } break; } });
+}
+globalThis.checkPictures = () => { told.clear(); const shut = [...document.querySelectorAll('.away')].map((n) => { n.classList.remove('away'); return () => n.classList.add('away'); }); fit(); shut.forEach((f) => f()); return told.size; };   // measures every picture, the ones on another phone screen too
+function paint() {
+  applyLook();
+  for (const s of Q) {
+    const sec = secs[s.id], np = state.picks[s.id]?.length ?? 0;
+    sec.querySelectorAll('.opt[data-o]').forEach((b) => { const on = picked(s.id, b.dataset.o); const k = b.querySelector('.pick'), out = !!state.cuts[s.id]?.includes(b.dataset.o); b.classList.toggle('on', on); b.classList.toggle('out', out); k.setAttribute('aria-pressed', String(on)); if (on) { b.dataset.badge = badge(s, b.dataset.o); k.setAttribute('aria-label', `${k.textContent}, ${b.dataset.badge}`); } else { delete b.dataset.badge; k.removeAttribute('aria-label'); } const less = b.querySelector('.less:not(.drop)'), drop = b.querySelector('.drop'); if (less) less.hidden = !on; if (drop) { drop.textContent = out ? 'Cut. Put it back' : 'Cut this'; drop.setAttribute('aria-label', `${drop.textContent}: ${k.textContent}`); } });
+    if (tipsOf[s.id]) { tipsOf[s.id].hidden = !chosen(s); tipsOf[s.id].querySelectorAll('.choices button').forEach((b) => b.setAttribute('aria-pressed', String(!!state.tips[s.id]?.includes(b.textContent)))); }
+    { const st = openings[s.id], want = starts(s).join(); if (st.dataset.want !== want) { st.dataset.want = want; st.hidden = !want; st.replaceChildren(...starts(s).map((k) => { const b = el('button', '', START[k].trim() + ' …'); b.type = 'button'; b.addEventListener('click', () => begin(s.id, START[k])); return b; })); } }
+    const any0 = chosen(s) || !!said(s.id) || !!state.cuts[s.id]; sec.querySelector('.opts').classList.toggle('decided', ['one', 'two', 'then'].includes(toolOf(s)) && np >= capOf(s));   // the paths passed over dim only once the question can take no more picks
+    const rl = sec.querySelector('.rule'); if (!rl.classList.contains('full')) rl.firstChild.textContent = ruleText(s);
+    for (const [c, w] of warns[s.id] ?? []) { if (w.hidden && live(c) && !w.classList.contains('ptr')) $('say').textContent = `Two of your picks pull apart: ${nameOf(c[0])} and ${nameOf(c[1])}.`; w.hidden = !live(c); }
+    const L = leans[s.id]; if (!L) continue;
+    const opened = !!state.revealed[s.id], any = any0;
+    L.body.hidden = !opened; L.btn.hidden = opened; L.btn.disabled = !any;
+    if (opened && typeof s.lean === 'object') compare(s, L.body);
+    L.btn.textContent = !any ? 'Claude\'s pick is sealed until you answer' : typeof s.lean === 'object' && chosen(s) ? 'Compare your pick with Claude\'s' : 'Open Claude\'s pick on this question';
+  }
+  $('count').textContent = `${Q.filter(answered).length} of ${Q.length}`;
+  if (memo) { memo.setAttribute('aria-pressed', String(state.memory)); memo.textContent = `Memory shapes my next page: ${state.memory ? 'on' : 'off'}`; }
+  if (missed) {
+    const clash = CL.filter(open), caught = (s) => clash.some((c) => qOf(c[0]) === s || qOf(c[1]) === s), left = Q.filter((s) => !answered(s) && !caught(s)), go = (s, t) => { const b = el('button', '', t); b.type = 'button'; b.setAttribute('aria-label', `Go to question ${Q.indexOf(s) + 1}, ${s.title}`); b.addEventListener('click', () => goTo(s)); return b; };
+    missed.hidden = !left.length && !clash.length;
+    missed.replaceChildren(...(left.length ? ['Not answered yet: ', ...left.map((s) => go(s, String(Q.indexOf(s) + 1)))] : []), ...clash.flatMap((c) => { const n = [qOf(c[0]), qOf(c[1])].sort((a, b) => Q.indexOf(a) - Q.indexOf(b)); return [go(n[1], `${Q.indexOf(n[0]) + 1} and ${Q.indexOf(n[1]) + 1} pull apart. Say how both hold`)]; }));
+  }
+}
+function changed() {
+  state.updatedAt = Date.now(); paint();
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+  clearTimeout(timer); timer = setTimeout(save, 700);
+}
+async function save() {
+  clearTimeout(timer); timer = 0;
+  if (!db && handle) await reach();   // the saved copy did not answer earlier: try again
+  if (!db) { $('st').textContent = 'Kept in this browser only. Use Copy to send your answers to Claude.'; return; }
+  try { await db.doc(DOC).set(JSON.parse(JSON.stringify(state))); $('st').textContent = 'Saved where Claude can read it, ' + new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) + '.'; }
+  catch { $('st').textContent = 'Saving for Claude failed. Use Copy to send your answers.'; }
+}
+const flush = () => { if (timer) save(); };   // a page that is closed or put in the background saves at once
+addEventListener('pagehide', flush); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+function reach() {   // reads the saved copy before anything is written over it. Answers given while it loads are laid on top of it
+  return (reaching ??= (async () => {
+    let snap = null; try { snap = await Promise.race([handle.doc(DOC).get(), new Promise((r) => setTimeout(() => r(null), 10000))]); } catch {}
+    if (!snap || (!snap.exists && snap.metadata?.fromCache)) return false;
+    const theirs = snap.exists ? clean(snap.data()) : null;
+    if (theirs && theirs.updatedAt > base.updatedAt) {
+      const mine = state, touched = mine.updatedAt > base.updatedAt; state = theirs;
+      if (touched) { for (const part of ['picks', 'cuts', 'points', 'notes', 'revealed', 'tips', 'did', 'first']) for (const k of new Set([...Object.keys(mine[part]), ...Object.keys(base[part])])) if (JSON.stringify(mine[part][k]) !== JSON.stringify(base[part][k])) { if (mine[part][k] === undefined) delete state[part][k]; else state[part][k] = mine[part][k]; } for (const k of ['look', 'adopt', 'memory']) if (mine[k] !== base[k]) state[k] = mine[k]; state.updatedAt = Date.now(); }
+      for (const id of IDS) if (fields[id] && fields[id].t.value !== (state.notes[id] ?? '') && !unfinished(fields[id].t.value)) fields[id].t.value = state.notes[id] ?? '';
+      for (const again of Object.values(stages)) again();
+      paint();
+    }
+    db = handle; return !theirs || state.updatedAt > theirs.updatedAt;
+  })().finally(() => { reaching = null; }));
+}
+function asText() {
+  const L = [`# ${PAGE.title}: my answers`, ''];
+  if (state.notes.sentence) L.push(`My sentence: ${state.notes.sentence}`, '');
+  Q.forEach((s, i) => {
+    const nm = names(s);
+    L.push(`${i + 1}. ${s.title} ${nm.length ? nm.join('; ') : '(no pick)'}`); if (state.notes[s.id]) L.push(`   Notes: ${state.notes[s.id]}`);
+    if (toolOf(s) === 'keep') { const nm = (f) => s.opts.filter(f).map((o) => o.name).join('; '), cut = state.cuts[s.id] ?? []; if (cut.length) L.push(`   Cut: ${nm((o) => cut.includes(o.id))}`); const rest = nm((o) => !cut.includes(o.id) && !picked(s.id, o.id)); if (rest) L.push(`   Parked, not marked: ${rest}`); }
+    if (state.tips[s.id]) L.push(`   What settled it: ${state.tips[s.id].join('; ')}`);
+    if (state.did[s.id]) L.push(`   What I did in the running version: ${state.did[s.id]}`);
+    if (s.lean) L.push(`   Claude's lean: ${state.revealed[s.id] ? 'opened' + (state.first[s.id] ? `, first pick ${state.first[s.id].map((id) => s.opts.find((o) => o.id === id).name).join('; ')}` : '') : 'not opened'}`);
+  });
+  for (const c of CL) if (live(c)) L.push('', `Clash: ${nameOf(c[0])} with ${nameOf(c[1])}. ${state.notes[cid(c)] ? 'How they fit: ' + state.notes[cid(c)] : 'Not explained.'}`);
+  if (state.notes.else) L.push('', `Left out or wrong: ${state.notes.else}`);
+  L.push('', `Mode: ${MODE}. Picking tools used: ${[...new Set(Q.map(toolOf))].join(', ')}. Look: ${state.look}${state.adopt ? `. Make this the project's look: ${state.adopt}` : ''}. Memory on the next page: ${state.memory ? 'on' : 'off'}`);
+  return L.join('\n');
+}
+$('copy').addEventListener('click', () => {
+  const text = asText(), ok = () => { $('st').textContent = 'Copied. Paste it into the conversation.'; };
+  navigator.clipboard.writeText(text).then(ok, () => { const t = document.createElement('textarea'); t.value = text; document.body.append(t); t.select(); let done = false; try { done = document.execCommand('copy'); } catch {} t.remove(); if (done) ok(); else $('st').textContent = 'The browser refused the copy.'; });
+});
+addEventListener('claude:export', (e) => { try { e.detail.setRows('#qs', Q.map((s) => ({ Question: s.title, Picked: names(s).join('; '), Notes: [s.id, s.id + '.why'].map(said).filter(Boolean).join(' / ') }))); } catch {} });
+
+function start(carried) {
+  try { state = clean(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch {}
+  const c0 = clean(carried); if (c0.updatedAt > state.updatedAt) state = c0;
+  base = JSON.parse(JSON.stringify(state)); render();
+  const c = globalThis.claude; if (!c?.use) { $('st').textContent = 'Click a path to pick it. Answers stay in this browser. Use Copy to send them to Claude.'; return; }
+  c.use('db').then(async (d) => {
+    if (!d) return;
+    handle = d; const ours = await reach();
+    if (!db) { $('st').textContent = 'Kept in this browser. The page could not reach its saved copy yet and tries again when you answer.'; return; }
+    $('st').textContent = 'Your answers are saved as you click.';
+    if (ours && state.updatedAt) changed();
+  }).catch(() => {});
+  c.use('dictation').then((d) => {
+    if (!d) return; dict = d; drawMics();
+    d.onPartial(({ text }) => { const f = target && fields[target]; if (f) f.live.textContent = text || ''; });
+    d.onFinal(({ text }) => { const f = target && fields[target], add = (text || '').trim(); if (!f || !add) return; const cur = f.t.value; f.t.value = (cur && !/\s$/.test(cur) ? cur + ' ' : cur) + add; f.live.textContent = ''; write(target, f.t.value); });
+    d.onState(({ state: s }) => { listening = s === 'listening'; drawMics(); });
+  }).catch(() => {});
+}
+const hot = globalThis.claude?.hot;
+if (hot?.snapshot) hot.snapshot(() => state);
+if (hot?.ready) hot.ready((d) => start(d || {})); else start(hot?.data ?? {});
+</script>
+</body>
+</html>
