@@ -10,9 +10,12 @@ I made it because of one thing I noticed about myself: asked a plain question in
 
 ## Open, explore, close
 
-![A run opens, explores and closes](showcase/img/0-open-explore-close.svg)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="showcase/img/0-open-explore-close-still.jpg">
+  <img src="showcase/img/0-open-explore-close.webp" alt="Many coloured threads of light open from one point, swirl and knot together while some go out, and the rest braid into one flower. Under them: Open, What else could it be? Explore, What happens if these meet? Close, Which one do we build?">
+</picture>
 
-People who run workshops have worked this way for a long time. First the group opens up and collects ideas without judging them. Then it works with what turned up, combining ideas and finding out which ones cannot live together. Only then does it close and choose. The three kinds of thinking are called divergence, emergence and convergence. The book *Gamestorming* (2010) calls the stages opening, exploring and closing, and the drawing follows one from that book.
+People who run workshops have worked this way for a long time. First the group opens up and collects ideas without judging them. Then it works with what turned up, combining ideas and finding out which ones cannot live together. Only then does it close and choose. The three kinds of thinking are called divergence, emergence and convergence. The book *Gamestorming* (2010) calls the stages opening, exploring and closing, and the drawing started from one in that book.
 
 The middle is the hard part. Sam Kaner, who wrote a handbook for facilitators, calls it the groan zone: a group in it will accept almost anything to get out. A chat with an assistant offers you a way out at every message.
 
